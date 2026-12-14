@@ -1299,7 +1299,7 @@ var css = [
   '.dshwv-resempty{color:#9fb0d9;font-size:12px;padding:2px 6px}'
 ].join('\n')
 
-// ===== 主题引擎（运行时换肤；三套：ds 原版 / xiaoke 小克 / gemini 星紫）=====
+// ===== 主题引擎（运行时换肤；四套：ds 原版 / xiaoke 小克 / gpt 小龙娘 / gemini 星紫）=====
 // 设计见 lib/theme.mjs 顶部注释。这里只保留**最小**的运行时必备件：
 //   dshwvThemeId()   → 当前主题 id（缓存，避免每次渲染都读存储）
 //   dshwvThemeCss()  → 按主题重算 CSS 文本（ds 主题恒等）
