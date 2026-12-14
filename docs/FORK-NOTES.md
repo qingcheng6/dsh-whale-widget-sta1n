@@ -8,7 +8,50 @@
 
 ## 代码改动
 
-### `assets/whale-widget.js`（前端，约 110 行差异）
+### 0.4.3：主题功能（三套外观）
+
+新增一套运行时换肤，**没有改上游任何色值字面量**，因此仍可继续同步上游。
+
+| 文件 | 改动 |
+|---|---|
+| `lib/theme.mjs` | **新增**。三套调色板、三套出厂台词、CSS 调色板映射器（`themeCss`）、内联色映射（`themeInline`）、主题角色表。是「换肤」的唯一事实来源 |
+| `lib/index.js` | 引入 `theme.mjs`；`.dshw-size.json` 增加 `theme` 键（读写双向）；新增 `ensureThemeRoles()`，启动时把主题立绘播种成预置角色 `theme_xiaoke` / `theme_gpt`（幂等，走既有 `role-image.png` 通道，**不新增路由**） |
+| `assets/whale-widget.js` | 前端主题引擎（`dshwvThemeCss` 等，与 `lib/theme.mjs` 同一套规则的副本）；注入样式表前先重着色；约 45 处内联色在赋值点包一层主题函数；菜单新增「主题」一行；`applyBubbleCfgSeq()` / `bubbleParseDefaultItems()` 接上台词替换；主题切换时重建运行序列 |
+| `assets/xiaoke1.png`、`assets/gpt-chibi.png` | **新增**主题立绘，见 `PROVENANCE.md` 第二之二节（不商用） |
+
+台词替换的**关键坑**（0.4.3 首次提交后由用户实测发现并修复）：主题台词原本只挂在
+`bubbleParseDefaultItems()` 上，而**用户已保存过泡泡配置**时走的是 `applyBubbleCfgSeq()`，
+它直接引用 `bubbleCfg.items` 的 modules，不经过那条路径 ⇒ 表现为「配色/角色都换了，台词不变」。
+现在两条路径都接上，并且「上一套主题的台词」也算「可替换」，主题之间互切才不会卡住。
+回归用例见 `docs/主题说明.md` 末尾。
+
+**气泡本体**同理有第二个坑（用户第二次实测发现）：气泡是内联 SVG + 跑马灯渐变，
+`stroke=` / `fill=` 是 SVG 呈现属性、渐变是写死的 `rgb()` 三元组，**CSS 重着色对两者都无效**
+⇒ 表现为「整体都换了，气泡还是蓝的」。现在：
+`frameShapeAttrs()` 渲染时映射描边/底色（`frameThemeLine` / `frameThemeBg`），
+`FRAME_CLASSIC_MARKUP` 由 `frameThemeMarkup()` 兜底，跑马灯由 `bubbleThemeScheme()` 在
+**原有 16 套方案**里按色相换成同色系（不新增配色）。三处都**只在渲染时映射、不写回配置**，
+所以切回 `ds` 逐字还原原版。回归用例：`regress_bubble.mjs` / `e2e_bubble_render.mjs`。
+
+**气泡框重画**还有第三个坑（用户第三次实测发现，最隐蔽）：`applyBubbleFrameFor()` 有签名短路
+`if (sig === frameAppliedSig && 已有 svg) return true`，而 `frameSigOf()` 原本只算 `[frame, override]`。
+**换主题不改变框对象** ⇒ 签名不变 ⇒ 直接 return ⇒ SVG 永不重绘 ⇒ 映射逻辑根本没机会执行。
+修法两处：`frameSigOf()` 把主题 id 并进签名；`dshwvApplyTheme()` 里显式 `frameInvalidateApplied()`
+再重画一次。回归用例：`regress_frame_repaint.mjs`（修复前会明确失败：三套主题描边全是 `#203170`）。
+
+主题怎么用、实现细节与自测命令见 **[`docs/主题说明.md`](主题说明.md)**。
+
+### 0.4.3：下线 petpet 摸摸头动图
+
+出厂默认第 2 步的并列选项 B（权重 1）会随机弹出 `bimg_petpet`（摸摸头 GIF），已整体下线。
+做法是**运行序列过滤**（`bubbleDropRetiredSteps()` / `BUBBLE_RETIRED_IMG_IDS`），
+不改出厂字面量、不删素材文件、不动内置图库 ⇒ 资源管理里仍可见、随时可手动用；
+用户已保存配置里就算有它也不会显示；只剩这张图的整泡会被整步丢弃。
+回归用例：`regress_petpet_removed.mjs`（同时断言第一泡 5 模块与全部台词未受影响）。
+
+### 0.4.2：中转站适配（原有改动，下同）
+
+#### `assets/whale-widget.js`（前端，约 110 行差异）
 
 | 位置 | 改动 | 原因 |
 |---|---|---|
