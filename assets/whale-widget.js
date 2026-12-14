@@ -658,6 +658,19 @@ var css = [
   '.dshwv-menu{position:fixed;min-width:196px;max-width:min(340px,calc(100vw - 24px));box-sizing:border-box;background:rgba(255,255,255,.92);border:1px solid rgba(32,49,112,.35);border-radius:10px;padding:10px 12px 0;opacity:0;transform:scale(.96) translateY(10px);transform-origin:top right;transition:opacity .22s ease,transform .22s cubic-bezier(.34,1.3,.6,1);pointer-events:none;z-index:10000;box-shadow:0 6px 18px rgba(0,0,0,.18);color-scheme:light}',
   '.dshwv-menu.dshwv-menu-open{opacity:1;transform:scale(1) translateY(0);pointer-events:auto}',
   '.dshwv-menu-row{display:flex;align-items:center;gap:8px;margin:5px 0;color:#203170;font-size:12px;white-space:nowrap}',
+  // v830（用户要求）：「主题」行做得显眼——同类强调色（沿用主题主色）、字号更大、实心按钮；
+  //   「角色」行相反：缩小、降透明度，因为日常只需要切主题、几乎不碰角色。
+  //   两行都只用**既有的靛蓝字面量**，因此 dshwvThemeCss() 会自动把它们染成当前主题的 accent，
+  //   ds 主题下仍是原版 #203170（逐字节不变）。
+  '.dshwv-menu-row.dshwv-menu-row-theme{margin:2px 0 7px;font-size:13px;font-weight:700;letter-spacing:.02em}',
+  '.dshwv-menu-row-theme .dshwv-custbtn{height:30px;font-size:13px;font-weight:600;color:#fff;background:#203170;border-color:#203170;border-radius:8px;padding:0 10px;box-shadow:0 2px 8px rgba(15,25,60,.18)}',
+  '.dshwv-menu-row-theme .dshwv-custbtn:hover{filter:brightness(1.14)}',
+  '.dshwv-menu-row-theme .dshwv-custbtn::after{color:#fff;opacity:.85;font-size:11px}',
+  '.dshwv-menu-row.dshwv-menu-row-role{margin:2px 0;font-size:10.5px;opacity:.62}',
+  '.dshwv-menu-row-role .dshwv-rolebtn{height:18px;font-size:10.5px;padding:0 5px;border-color:rgba(32,49,112,.22);background:rgba(32,49,112,.05)}',
+  '.dshwv-menu-row-role .dshwv-rolebtn:hover{background:rgba(32,49,112,.1)}',
+  '.dshwv-menu-row-role .dshwv-roleimport{font-size:10.5px;padding:1px 6px;background:rgba(32,49,112,.14);color:#203170;border-color:rgba(32,49,112,.22)}',
+  '.dshwv-menu-row-role .dshwv-roleimport:hover{background:rgba(32,49,112,.22)}',
   '.dshwv-range{flex:1;min-width:0;accent-color:#203170}',
   '.dshwv-number{width:44px;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#203170;background:#fff;box-sizing:border-box}',
   '.dshwv-number:disabled{opacity:.4;background:rgba(32,49,112,.06);cursor:not-allowed}',
@@ -1286,7 +1299,7 @@ var css = [
   '.dshwv-resempty{color:#9fb0d9;font-size:12px;padding:2px 6px}'
 ].join('\n')
 
-// ===== 主题引擎（运行时换肤；三套：ds 原版 / xiaoke 小克 / gpt 小龙娘）=====
+// ===== 主题引擎（运行时换肤；三套：ds 原版 / xiaoke 小克 / gemini 星紫）=====
 // 设计见 lib/theme.mjs 顶部注释。这里只保留**最小**的运行时必备件：
 //   dshwvThemeId()   → 当前主题 id（缓存，避免每次渲染都读存储）
 //   dshwvThemeCss()  → 按主题重算 CSS 文本（ds 主题恒等）
@@ -1304,15 +1317,15 @@ var THEME_PALETTES = {
     surface: '#faf9f5', surfaceAlt: '#faf9f5', surfaceSoft: '#f5f0e8', surfaceTint: '#efe9de', surfaceChip: '#e8e0d2', chipBg: '#f5f0e8',
     warn: '#c64545', warnBg: '#f3e0d8', warnDeep: '#8a3a2a', ok: '#5db872', okBg: '#e6efe4', okDeep: '#4a9e63',
     danger: '#c64545', dangerDeep: '#a03a3a', shadow: '20,20,19', scrim: '20,20,19', tint: '95,75,60' },
-  gpt: { ink: '#443b58', inkAlt: '#5d4f78', inkLink: '#65518e', muted: '#9a7fac', faint: '#776c87', accent: '#7865a5',
-    surface: '#fffdfd', surfaceAlt: '#fffdfd', surfaceSoft: '#f4effa', surfaceTint: '#ebe3f4', surfaceChip: '#d9cde8', chipBg: '#f4effa',
-    warn: '#c94b5c', warnBg: '#f9e2e6', warnDeep: '#8a2b3a', ok: '#3a9a6a', okBg: '#e2f2e8', okDeep: '#2f7350',
-    danger: '#c0392b', dangerDeep: '#a93226', shadow: '68,59,88', scrim: '68,59,88', tint: '68,59,88' },
+  gemini: { ink: '#2e2a5c', inkAlt: '#5b4f96', inkLink: '#5b52d6', muted: '#9b93c8', faint: '#8a82b8', accent: '#5b52d6',
+    surface: '#fbfaff', surfaceAlt: '#fbfaff', surfaceSoft: '#f2f0fd', surfaceTint: '#eae7fb', surfaceChip: '#e0dbf7', chipBg: '#f2f0fd',
+    warn: '#d1485f', warnBg: '#fbe3e8', warnDeep: '#8c2b3c', ok: '#2f9e73', okBg: '#e0f3ea', okDeep: '#26795a',
+    danger: '#c8404f', dangerDeep: '#a3313f', shadow: '58,48,110', scrim: '40,34,72', tint: '91,82,214' },
 }
-var THEME_IDS = ['ds', 'xiaoke', 'gpt']
-var THEME_LABELS = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘' }
-var THEME_ROLE_NAMES = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘' }
-var THEME_CURRENCY = { ds: '¥', xiaoke: '¥', gpt: '¥' }
+var THEME_IDS = ['ds', 'xiaoke', 'gemini']
+var THEME_LABELS = { ds: '大肥鱼', xiaoke: '小克', gemini: 'Gemini' }
+var THEME_ROLE_NAMES = { ds: '大肥鱼', xiaoke: '小克', gemini: 'Gemini' }
+var THEME_CURRENCY = { ds: '¥', xiaoke: '¥', gemini: '¥' }
 // 主题默认台词：只在**出厂默认泡泡**与「恢复默认」时使用；用户已保存的泡泡配置不动。
 var THEME_LINES = {
   ds: null, // 原版 50 句，不替换
@@ -1333,32 +1346,36 @@ var THEME_LINES = {
     ['谢谢你愿意等我', 3, 11], ['这个我会记在小本本上', 3, 9], ['今天的 token 还够吗', 3, 9],
     ['要休息一下吗？', 3, 11], ['我在这里，随时叫我', 3, 11],
   ],
-  gpt: [
-    ['需要我帮你做点什么？', 10, 22], ['这个问题问得好', 10, 22], ['好的，我马上处理', 10, 22],
-    ['让我先梳理一下思路', 3, 11], ['我可以给出更简洁的方案', 3, 11], ['这里有个边界情况要注意', 3, 11],
-    ['先确认一下需求范围', 3, 9], ['我把步骤拆成三部分', 3, 9], ['这样改的副作用最小', 3, 9],
-    ['建议加上回归测试', 3, 9], ['我已经核对过接口了', 3, 9], ['这个可以复用现有实现', 3, 9],
-    ['需要我补充文档吗？', 3, 11], ['我先给出可验证的版本', 3, 11], ['咱们一步步来', 3, 11],
-    ['这个报错说明依赖没装好', 3, 9], ['缓存可能没失效', 3, 9], ['我确认一下数据来源', 3, 9],
-    ['先做最小可行改动', 3, 9], ['我来写个复现步骤', 3, 9], ['有更稳妥的写法', 3, 11],
-    ['这个我应该早点想到', 3, 11], ['已经按你的要求调整', 3, 11], ['我先跑一遍静态检查', 3, 9],
-    ['需要我继续吗？', 3, 11], ['收到', 10, 22], ['开始吧', 10, 22], ['我准备好了', 10, 22],
-    ['这一步要小心', 3, 11], ['我会保留原有行为', 3, 9], ['先别合并，我再看看', 3, 9],
-    ['这里可以省一次请求', 3, 9], ['接口返回结构变了', 3, 9], ['我加个兜底分支', 3, 9],
-    ['这个命名更清楚', 3, 9], ['我已经写了注释', 3, 9], ['还要我做什么？', 3, 11],
-    ['随时可以回滚', 3, 11], ['我先看一下日志', 3, 9], ['没有问题，继续', 3, 11],
-    ['这次改动很小', 3, 9], ['我把它拆成了两步', 3, 9],
+  gemini: [
+    ['我看到两种可能性', 10, 22], ['这个问题有两面', 10, 22], ['让我同时试试两条路', 10, 22],
+    ['我先把资料都找一遍', 3, 11], ['这个我可以直接给你答案', 3, 11], ['我顺手查了一下最新资料', 3, 11],
+    ['我给了三种方案，你挑一个', 3, 9], ['这里我可能想多了', 3, 9], ['要不要我把上下文拉长一点？', 3, 9],
+    ['这个图片我看懂了', 3, 9], ['我把它拆成两个步骤', 3, 9], ['我先确认一下版本号', 3, 9],
+    ['这样理解对吗？', 3, 11], ['我可以再换个角度讲一遍', 3, 11], ['咱们先把目标对齐', 3, 11],
+    ['这个接口的字段有点绕', 3, 9], ['我把结果整理成表格了', 3, 9], ['数据来源我核对过了', 3, 9],
+    ['先给一个能跑的版本', 3, 9], ['我重新读了一遍你的问题', 3, 9], ['有一个更省事的做法', 3, 11],
+    ['这个细节差点漏掉', 3, 11], ['已经按你说的改好了', 3, 11], ['我再检查一遍边界', 3, 9],
+    ['还要我继续展开吗？', 3, 11], ['我在听', 10, 22], ['开始吧', 10, 22], ['收到，马上', 10, 22],
+    ['这一步要稳一点', 3, 11], ['我不会动你别的地方', 3, 9], ['先别急着上线', 3, 9],
+    ['省一次请求也挺好', 3, 9], ['返回的结构变了', 3, 9], ['我加了一个兜底', 3, 9],
+    ['这个名字取得更准', 3, 9], ['注释我补上了', 3, 9], ['还有什么要做的？', 3, 11],
+    ['随时可以退回去', 3, 11], ['我先看看报错', 3, 9], ['可以，继续', 3, 11],
+    ['这次改得很轻', 3, 9], ['我分两步走', 3, 9],
   ],
 }
-// 主题默认角色图：指向宿主播种的**预置角色**（theme_xiaoke / theme_gpt），
+// 主题默认角色图：指向宿主播种的**预置角色**（theme_xiaoke / theme_gemini），
 // 走既有的 /dsh-whale/role-image.png?id=… 通道，不额外开图片接口。
+// 立绘更新靠 ensureThemeRoles() 在启动时按字节比对覆盖（带 bundled 标记），
+// 用户自己换过的同 id 文件不会被写掉。
 var THEME_ROLE_IMG = {
   ds: '', // 空 = 不干预，用原版 image.png
   xiaoke: '/dsh-whale/role-image.png?id=theme_xiaoke',
-  gpt: '/dsh-whale/role-image.png?id=theme_gpt',
+  gemini: '/dsh-whale/role-image.png?id=theme_gemini',
 }
 function dshwvThemeNormalize(id) {
   var v = String(id || '')
+  // 旧 id 别名：第三套主题在 0.4.3-sta1n.2 及以前叫 `gpt`，本地缓存里可能还有它。
+  if (v === 'gpt') v = 'gemini'
   return THEME_IDS.indexOf(v) >= 0 ? v : 'ds'
 }
 var dshwvThemeCache = null
@@ -1663,6 +1680,8 @@ function dshwvThemeRow() {
   sel.value = dshwvThemeId()
   dshwvThemeSel = sel
   var row = menuRow()
+  // 「主题」是本菜单的主入口：独占大号强调色按钮（见 .dshwv-menu-row-theme）
+  row.className = 'dshwv-menu-row dshwv-menu-row-theme'
   row.appendChild(menuLabel('主题'))
   row.appendChild(sel)
   sel.addEventListener('change', function () {
@@ -2424,6 +2443,8 @@ roleImportBtn.className = 'dshwv-roleimport'
 roleImportBtn.textContent = '导入'
 roleImportBtn.title = '导入自定义角色图片'
 var rowRole = menuRow()
+// 「角色」日常几乎不用：整行缩小、降透明度（见 .dshwv-menu-row-role）
+rowRole.className = 'dshwv-menu-row dshwv-menu-row-role'
 rowRole.appendChild(menuLabel('角色'))
 rowRole.appendChild(roleBtn)
 rowRole.appendChild(roleImportBtn)
@@ -9153,7 +9174,7 @@ var BUBBLE_DEFAULT_ITEMS = [
 ];
 
 // —— 出厂默认句池的「主题替换」——
-// 主题自带句池（xiaoke / gpt）时，把**出厂默认**那一份随机台词换成主题句池。
+// 主题自带句池（xiaoke / gemini）时，把**出厂默认**那一份随机台词换成主题句池。
 // 判据：这份台词与出厂默认逐字相同 ⇒ 用户没编辑过；只要用户改过一句，就原样保留。
 // 只在「出厂默认 / 恢复默认 / 全新安装」路径上调用，用户已保存的配置永远不会被改写。
 function bubbleThemeLineSignature(lines) {
@@ -9165,7 +9186,7 @@ function bubbleThemeLineSignature(lines) {
 }
 var bubbleFactoryLineSig = null
 // 任一「主题自带台词」的签名集合。为什么需要它：主题之间互相切换时，泡泡里的台词已经是
-// **上一套主题**替换过的那份了 —— 若只认「出厂默认」，从 小克 切到 GPT（或切回 ds）就会
+// **上一套主题**替换过的那份了 —— 若只认「出厂默认」，从 小克 切到 Gemini（或切回 ds）就会
 // 认不出来、停在上一套的台词上。所以「出厂默认」与「任意主题台词」都算「用户没自己写过」。
 var bubbleThemeLineSigs = null
 function bubbleThemeLineSigSet() {
@@ -9254,7 +9275,7 @@ function bubbleThemeModules(mods) {
 
 // —— 出厂默认里的 petpet 动图：**整体下线** ——
 // 那个摸摸头 GIF（bimg_petpet）挂在第 2 步的并列选项 B（权重 1）上，点泡泡时会随机冒出来。
-// 用户要求不再展示，且**只在 GPT 主题看得到**其实是因为它本身是蓝色鲸鱼、与其它主题格格不入。
+// 用户要求不再展示，且**只在 Gemini 主题看得到**其实是因为它本身是蓝色鲸鱼、与其它主题格格不入。
 // 做法：在运行序列上把「只含这张图」的那一步整体摘掉 ——
 //   · 不删 assets 文件、不动 lib 里的内置图库（免得影响「资源管理」里已导入的其它图）；
 //   · 用户自己**另外**插入的 petpet 图（图片模块 / 随机图片）也一并过滤，因为用户明确说不要再展示；
@@ -14853,12 +14874,12 @@ function framePaintDefaults() {
 var THEME_FRAME_LINE = {
   ds: '',
   xiaoke: '#d97757',   // Claude 珊瑚橙（与角色/主色一致）
-  gpt: '#7865a5',      // GPT 紫藤
+  gemini: '#5b52d6',   // Gemini 星紫
 }
 var THEME_FRAME_BG = {
   ds: '',
   xiaoke: '#faf9f5',   // Claude 米白
-  gpt: '#fffdfd',      // GPT 暖白
+  gemini: '#fbfaff',   // Gemini 星白
 }
 function frameThemeLine(hex) {
   try {
@@ -18792,7 +18813,7 @@ function bubbleRgbSchemeOk(s) {
 //
 // 映射依据（各主题的主色相）：
 //   xiaoke = Claude 珊瑚橙 #d97757（暖橙红，H≈14°）
-//   gpt    = 紫藤 #7865a5（紫，H≈262°）
+//   gemini = 星紫 #5b52d6（紫罗兰，H≈248°）
 var THEME_SCHEME_MAP = {
   xiaoke: {
     indigo: 'sunset',    // 靛蓝 → 落日熔金：暖橙红，与珊瑚主色一致
@@ -18802,14 +18823,15 @@ var THEME_SCHEME_MAP = {
     lavender: 'sunset',  // 薰衣草（偏紫）→ 落日熔金：紫与珊瑚不同调
     mint: 'champagne',   // 薄荷汽水 → 香槟鎏金：薄荷偏冷，换暖金
   },
-  gpt: {
-    indigo: 'galaxy',    // 靛蓝 → 银河星紫：同为紫系，最贴近紫藤主色
+  gemini: {
+    indigo: 'galaxy',    // 靛蓝 → 银河星紫：同为紫系，最贴近星紫主色
     deepsea: 'galaxy',   // 深海蓝调 → 同上
     sunset: 'lavender',  // 落日熔金（暖橙）→ 薰衣草梦境：紫主题里暖橙最跳
     champagne: 'lavender', // 香槟鎏金 → 同上
     lava: 'galaxy',      // 岩浆熔岩 → 银河星紫
     amber: 'galaxy',     // 警示橙黄 → 银河星紫
-    forest: 'mint',      // 森林秘语 → 薄荷汽水：更清透，与紫藤更搭
+    forest: 'mint',      // 森林秘语 → 薄荷汽水：更清透，与星紫更搭
+    mint: 'aurora',      // 薄荷汽水 → 极光幻彩：同为冷调彩光，比纯绿更贴紫
   },
 }
 // 把「当前主题不适合的」流光方案换成同色系的现成方案。
@@ -20769,7 +20791,7 @@ function applyRole(id, name, url) {
   currentRole = { id: id, name: name, url: url }
   img.src = url
   setRoleBtnText(name)
-  // 「用户自己选的角色」单独备份一份：主题切到小克/GPT 时 localStorage 里的 dshw-role 会被
+  // 「用户自己选的角色」单独备份一份：主题切到小克/Gemini 时 localStorage 里的 dshw-role 会被
   // 主题角色覆盖，切回 ds 时要能还原用户原来的选择。
   try {
     if (String(id).indexOf('theme_') !== 0 && id !== 'default') localStorage.setItem('dshw-role-backup', String(id))

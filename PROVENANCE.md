@@ -27,18 +27,22 @@
 
 ## 二之二、主题立绘（0.4.3 新增，**不用于商业用途**）
 
-主题功能（见 [`docs/主题说明.md`](docs/主题说明.md)）自带两张角色立绘。**两张图都仅用于个人、非商业的
-自用与免费分享，不得用于任何商业用途**；代码的 MIT 许可**不覆盖**这两张图。
+主题功能（见 [`docs/主题说明.md`](docs/主题说明.md)）自带三张角色立绘。**这三张图都仅用于个人、非商业的
+自用与免费分享，不得用于任何商业用途**；代码的 MIT 许可**不覆盖**这三张图。
 
 | 文件 | 来源 | 许可 |
 |---|---|---|
-| `xiaoke1.png`（小克，610×610 RGBA） | 取自二创项目 [aklnaaw/dsh-xiaoke-widget](https://github.com/aklnaaw/dsh-xiaoke-widget) 的 `assets/xiaoke1.png`，未做像素改动 | 该项目声明为 **CC BY-NC-SA 4.0**（署名 / 非商业 / 相同方式共享），全文见其 `LICENSE-ARTWORK` |
-| `gpt-chibi.png`（小龙娘，768×768 RGBA） | 取自 [qingcheng6/Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion) 的 `assets/gpt-chibi.png`，未做像素改动 | 该项目 `PROVENANCE.md` / `THIRD_PARTY_NOTICES.md` 注明为「用户提供的 GPT 风格透明立绘」，**未声明具体许可证**。此处按「仅供本插件运行、不商用、不再许可」处理 |
+| `DSniang1.png`（大肥鱼，768×768 RGBA） | 0.4.3-sta1n.3 起换成本维护者用 AI 工具生成的新立绘（原版 0.4.3-sta1n.2 以前那张同源，出处在第一节） | 同第一节：AI 生成、**as-is 随插件分发**，不商用、不再许可 |
+| `xiaoke1.png`（小克，768×768 RGBA） | 0.4.3-sta1n.3 起换成本维护者用 AI 工具生成的新立绘。**0.4.3-sta1n.0 ~ .2 用的是**二创项目 [aklnaaw/dsh-xiaoke-widget](https://github.com/aklnaaw/dsh-xiaoke-widget) 的 `assets/xiaoke1.png`（当时 610×610，CC BY-NC-SA 4.0） | 现行：AI 生成、**as-is 随插件分发**。历史那张的署名保留在此，其 CC BY-NC-SA 4.0 许可不受影响 |
+| `gemini-chibi.png`（Gemini，768×768 RGBA） | 0.4.3-sta1n.3 新增，本维护者用 AI 工具生成 | **as-is 随插件分发**，不商用、不再许可 |
 
 处理原则与 `assets/**` 其余素材一致：**as-is 随插件分发、不声明为本项目原创、不授予再许可**。
 若你是权利人并认为上述使用不当，请按第四节开 issue，我们会核实后立即替换或移除。
 
-只想要原版外观：把主题设为 `ds` 即可 —— 那套主题**不使用**这两张图，角色回到大肥鱼（原版）。
+历史遗留：0.4.3-sta1n.2 及以前第三套主题叫 `gpt`、用 `gpt-chibi.png`（小龙娘）。`gpt` 这个 id 仍作为
+别名解析到 `gemini`，但那张立绘已从仓库移除。
+
+只想要原版外观：把主题设为 `ds` 即可 —— 那套主题**不使用** `xiaoke1.png` / `gemini-chibi.png`，角色回到大肥鱼。
 
 ## 三、元数据清理
 

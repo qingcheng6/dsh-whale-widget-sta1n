@@ -12,14 +12,15 @@
 
 新增一套运行时换肤，**没有改上游任何色值字面量**，因此仍可继续同步上游。
 
-#### 角色名统一（0.4.3-sta1n.2）
+#### 角色名统一（0.4.3-sta1n.2，第三套在 .3 改为 Gemini）
 
-三套主题的正式角色名固定为 **大肥鱼**（`ds`）、**小克**（`xiaoke`）、**小龙娘**（`gpt`），
-菜单与文档里不再出现「DeepSeek 鲸鱼 / 小克（Claude）/ GPT 小龙女」这些旧称：
+三套主题的正式角色名固定为 **大肥鱼**（`ds`）、**小克**（`xiaoke`）、**Gemini**（`gemini`，
+0.4.3-sta1n.2 及以前叫 `gpt` / 小龙娘），菜单与文档里不再出现「DeepSeek 鲸鱼 / 小克（Claude）/
+GPT 小龙女」这些旧称：
 
 | 位置 | 改动 |
 |---|---|
-| `lib/theme.mjs` | `THEME_PALETTES[*].label`、`THEME_COPY[*].roleName` / `menuLabel`、`THEME_ART.gpt.name` 全部改成上面三个名字 |
+| `lib/theme.mjs` | `THEME_PALETTES[*].label`、`THEME_COPY[*].roleName` / `menuLabel`、`THEME_ART.gemini.name` 全部改成上面三个名字 |
 | `assets/whale-widget.js` | `THEME_LABELS` / `THEME_ROLE_NAMES` 同步；`roleBtnLabel`、`currentRole` 与所有 ds 回退路径的角色名由「小鲸鱼」改为「大肥鱼」 |
 | `lib/index.js` | 默认角色播种名改为「大肥鱼」 |
 | 文案 | README / PROVENANCE / `docs/主题说明.md` / `package.json` 描述同步 |
@@ -39,9 +40,22 @@
 | 文件 | 改动 |
 |---|---|
 | `lib/theme.mjs` | **新增**。三套调色板、三套出厂台词、CSS 调色板映射器（`themeCss`）、内联色映射（`themeInline`）、主题角色表。是「换肤」的唯一事实来源 |
-| `lib/index.js` | 引入 `theme.mjs`；`.dshw-size.json` 增加 `theme` 键（读写双向）；新增 `ensureThemeRoles()`，启动时把主题立绘播种成预置角色 `theme_xiaoke` / `theme_gpt`（幂等，走既有 `role-image.png` 通道，**不新增路由**） |
+| `lib/index.js` | 引入 `theme.mjs`；`.dshw-size.json` 增加 `theme` 键（读写双向）；新增 `ensureThemeRoles()`，启动时把主题立绘播种成预置角色 `theme_xiaoke` / `theme_gemini`（幂等，走既有 `role-image.png` 通道，**不新增路由**） |
 | `assets/whale-widget.js` | 前端主题引擎（`dshwvThemeCss` 等，与 `lib/theme.mjs` 同一套规则的副本）；注入样式表前先重着色；约 45 处内联色在赋值点包一层主题函数；菜单新增「主题」一行；`applyBubbleCfgSeq()` / `bubbleParseDefaultItems()` 接上台词替换；主题切换时重建运行序列 |
-| `assets/xiaoke1.png`、`assets/gpt-chibi.png` | **新增**主题立绘，见 `PROVENANCE.md` 第二之二节（不商用） |
+| `assets/xiaoke1.png`、`assets/gemini-chibi.png` | **新增**主题立绘，见 `PROVENANCE.md` 第二之二节（不商用）。0.4.3-sta1n.3 起三张立绘（含 `assets/DSniang1.png`）都换成了新的 AI 生成图 |
+
+#### 第三套主题改为 Gemini（0.4.3-sta1n.3）
+
+原名 `gpt`（角色「小龙娘」，紫藤配色）。改动只在**标识、配色、立绘、台词**四处，换肤机制本身
+（`themeCss` / `themeInline` / `dshwvApplyTheme`）一行未动：
+
+| 位置 | 改动 |
+|---|---|
+| `lib/theme.mjs` | `gpt` → `gemini`；调色板换成星紫（`accent #5b52d6`，H≈248°）；42 句台词整批重写；`THEME_ALIASES = { gpt: 'gemini' }` 让旧值仍能解析 |
+| `assets/whale-widget.js` | 同上三处同步（`THEME_PALETTES` / `THEME_LINES` / `THEME_IDS` + `dshwvThemeNormalize` 的 `gpt` 别名）；`THEME_FRAME_LINE` / `THEME_FRAME_BG` / `THEME_SCHEME_MAP` 补 `gemini` 分支 |
+| `lib/index.js` | `ensureThemeRoles()` 的覆盖判定改成**内容哈希**：`roles.json` 的 `bundled` 记随包立绘 SHA-256，只有「现存文件 == 记录哈希」或「命中 `THEME_ART[*].legacy` 历史哈希」才覆盖；用户自己换过的图不动 |
+| `assets/DSniang1.png`、`assets/xiaoke1.png` | 换成新的 AI 生成立绘（768×768，量化到 255 色） |
+| `assets/gemini-chibi.png` | 新增，替代已删除的 `gpt-chibi.png` |
 
 台词替换的**关键坑**（0.4.3 首次提交后由用户实测发现并修复）：主题台词原本只挂在
 `bubbleParseDefaultItems()` 上，而**用户已保存过泡泡配置**时走的是 `applyBubbleCfgSeq()`，
@@ -124,9 +138,10 @@
 - 代码沿用原仓库 **MIT** 许可，见 `LICENSE`（版权归 MeteorNOX）。
 - `assets/` 下的图片、动图、音效与 `icon.png` **不在 MIT 范围内**，按原仓库 `PROVENANCE.md`
   的说明「原样提供」，仅用于运行本插件，不授予再许可。
-- 本修改版**未新增角色立绘**；只在 `docs/` 下新增两张**自绘的说明图**（`cover-themes.png`
-  三主题封面、`themes-bubbles.png` 泡泡对比），由现有素材排版合成，不属于插件运行时素材，
-  也不参与打包到 `assets/`。它们按 MIT 随文档分发。
+- 0.4.3 起自带三张主题立绘（`DSniang1.png` / `xiaoke1.png` / `gemini-chibi.png`），均为维护者
+  用 AI 工具生成，按「原样提供、不商用、不再许可」随插件分发，详见 `PROVENANCE.md` 第二之二节。
+- 只在 `docs/` 下新增两张**自绘的说明图**（`cover-themes.png` 三主题封面、`themes-bubbles.png`
+  泡泡对比），由现有素材排版合成，不属于插件运行时素材，也不参与打包到 `assets/`。它们按 MIT 随文档分发。
 
 ## 文档结构（0.4.3-sta1n.2 之后）
 
@@ -135,4 +150,3 @@
 - `docs/cover-themes.png`：README 顶部封面（三张立绘并排 + 安装命令），同时用在 `docs/主题说明.md` 顶部。
 - `docs/themes-bubbles.png`：同一块泡泡在三种主题下的配色与台词对比，用来解释「不是只换底色」。
 - 原版海报 `assets/DSH2.png` 保留在 README 的折叠区里，作为「`ds` = 原版外观」的直观证据。
-
