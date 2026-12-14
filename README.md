@@ -1,17 +1,17 @@
 # dsh-whale-widget-sta1n
 
-**DSH 右下角的记账小挂件 · 三主题版 · 可读中转站**
+**DSH 右下角的记账小挂件 · 四主题版 · 可读中转站**
 
 [![Release](https://img.shields.io/github/v/release/qingcheng6/dsh-whale-widget-sta1n?color=203170&label=release)](https://github.com/qingcheng6/dsh-whale-widget-sta1n/releases)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![DSH](https://img.shields.io/badge/DSH-plugin-203170)
-![主题](https://img.shields.io/badge/%E4%B8%BB%E9%A2%98-3%20%E5%A5%97-d97757)
+![主题](https://img.shields.io/badge/%E4%B8%BB%E9%A2%98-4%20%E5%A5%97-d97757)
 ![中转站](https://img.shields.io/badge/%E4%B8%AD%E8%BD%AC%E7%AB%99-New%20API-5b52d6)
 
-[![三套内置主题](docs/cover-themes.png)](docs/主题说明.md)
+[![四套内置主题](docs/cover-themes.png)](docs/主题说明.md)
 
 <p align="center">
-  <b>大肥鱼 靛蓝</b> · <b>小克 暖橙</b> · <b>Gemini 星紫</b> —— 菜单里一点即换，配色、角色、台词一起换
+  <b>大肥鱼 靛蓝</b> · <b>小克 暖橙</b> · <b>小龙娘 紫藤</b> · <b>Gemini 星紫</b> —— 菜单里一点即换，配色、角色、台词一起换
 </p>
 
 ---
@@ -20,25 +20,26 @@
 
 两个重点，其余全部沿用原版：
 
-**① 三套内置主题，随时切换。** 默认那套（`ds` 大肥鱼）是**逐字节的原版外观** —— 加了主题不会让
-原版长出一点色差。另两套是完整的画风替换，不是换个底色了事：
+**① 四套内置主题，随时切换。** 默认那套（`ds` 大肥鱼）是**逐字节的原版外观** —— 加了主题不会让
+原版长出一点色差。另外三套是完整的画风替换，不是换个底色了事：
 
 | 主题 | id | 主色 | 角色 | 顺带换掉的 |
 |---|---|---|---|---|
 | 大肥鱼 | `ds` | 靛蓝 `#203170` | 大肥鱼（原版） | —— |
 | 小克 | `xiaoke` | 珊瑚橙 `#d97757` | 小克 | 气泡框、强调色、出厂台词 |
+| 小龙娘 | `gpt` | 紫藤 `#7865a5` | 小龙娘 | 气泡框、强调色、出厂台词 |
 | Gemini | `gemini` | 星紫 `#5b52d6` | Gemini | 气泡框、强调色、出厂台词 |
 
 切换入口在挂件**菜单第一行「主题」**，选完立即生效，不刷新、不重启，**已保存的泡泡配置不会被改写**。
 
-![同一块泡泡，三种配色与台词](docs/themes-bubbles.png)
+![同一块泡泡，四种配色与台词](docs/themes-bubbles.png)
 
 <details>
-<summary>想先看角色立绘？三张原图</summary>
+<summary>想先看角色立绘？四张原图</summary>
 
-| 大肥鱼 `ds` | 小克 `xiaoke` | Gemini `gemini` |
-|---|---|---|
-| <img src="assets/DSniang1.png" width="200" alt="大肥鱼"> | <img src="assets/xiaoke1.png" width="200" alt="小克"> | <img src="assets/gemini-chibi.png" width="200" alt="Gemini"> |
+| 大肥鱼 `ds` | 小克 `xiaoke` | 小龙娘 `gpt` | Gemini `gemini` |
+|---|---|---|---|
+| <img src="assets/DSniang1.png" width="170" alt="大肥鱼"> | <img src="assets/xiaoke1.png" width="170" alt="小克"> | <img src="assets/gpt-chibi.png" width="170" alt="小龙娘"> | <img src="assets/gemini-chibi.png" width="170" alt="Gemini"> |
 
 </details>
 
@@ -119,7 +120,7 @@ dsh plugin --profile web remove dsh-whale-widget
 
 改动集中在三个文件，不动视觉层与窗口层：
 
-- `lib/theme.mjs` —— 三套调色板、出厂台词、立绘登记表，以及把内联颜色/样式表按主题换算的函数；
+- `lib/theme.mjs` —— 四套调色板、出厂台词、立绘登记表，以及把内联颜色/样式表按主题换算的函数；
 - `assets/whale-widget.js` —— 菜单第一行「主题」、切换时重着色并重绘；
 - `lib/index.js` —— 主题 id 的持久化与立绘路由。
 
@@ -133,8 +134,10 @@ SVG 呈现属性不认 `var()`、渲染签名短路导致不重绘）写在 [doc
   与原版的完整 diff：[CHANGES-vs-original.diff](CHANGES-vs-original.diff)。
 - `assets/` 下的图片、动图、音效与 `icon.png` **不在 MIT 范围内**，按 [PROVENANCE.md](PROVENANCE.md)
   的说明「原样提供」，仅用于运行本插件，不授予再许可。
-- **三张主题立绘均为本维护者用 AI 工具生成，不用于商业用途**：`DSniang1.png`（大肥鱼）、
-  `xiaoke1.png`（小克）、`gemini-chibi.png`（Gemini）。它们与 `assets/` 其余美术素材一样
+- **主题立绘的来源与授权**：`DSniang1.png`（大肥鱼）、
+  `xiaoke1.png`（小克）、`gemini-chibi.png`（Gemini）；`gpt-chibi.png`（小龙娘）沿用上游
+  [Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion) 的原始授权。
+  前三张由本维护者用 AI 工具生成，**不用于商业用途**。它们与 `assets/` 其余美术素材一样
   「原样提供、不授予再许可」。想看纯原版：主题选 `ds`。详见 [PROVENANCE.md](PROVENANCE.md)。
 
 ## 卸载

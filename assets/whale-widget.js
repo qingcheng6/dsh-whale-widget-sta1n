@@ -1317,15 +1317,19 @@ var THEME_PALETTES = {
     surface: '#faf9f5', surfaceAlt: '#faf9f5', surfaceSoft: '#f5f0e8', surfaceTint: '#efe9de', surfaceChip: '#e8e0d2', chipBg: '#f5f0e8',
     warn: '#c64545', warnBg: '#f3e0d8', warnDeep: '#8a3a2a', ok: '#5db872', okBg: '#e6efe4', okDeep: '#4a9e63',
     danger: '#c64545', dangerDeep: '#a03a3a', shadow: '20,20,19', scrim: '20,20,19', tint: '95,75,60' },
+  gpt: { ink: '#443b58', inkAlt: '#5d4f78', inkLink: '#65518e', muted: '#9a7fac', faint: '#776c87', accent: '#7865a5',
+    surface: '#fffdfd', surfaceAlt: '#fffdfd', surfaceSoft: '#f4effa', surfaceTint: '#ebe3f4', surfaceChip: '#d9cde8', chipBg: '#f4effa',
+    warn: '#c94b5c', warnBg: '#f9e2e6', warnDeep: '#8a2b3a', ok: '#3a9a6a', okBg: '#e2f2e8', okDeep: '#2f7350',
+    danger: '#c0392b', dangerDeep: '#a93226', shadow: '68,59,88', scrim: '68,59,88', tint: '68,59,88' },
   gemini: { ink: '#2e2a5c', inkAlt: '#5b4f96', inkLink: '#5b52d6', muted: '#9b93c8', faint: '#8a82b8', accent: '#5b52d6',
     surface: '#fbfaff', surfaceAlt: '#fbfaff', surfaceSoft: '#f2f0fd', surfaceTint: '#eae7fb', surfaceChip: '#e0dbf7', chipBg: '#f2f0fd',
     warn: '#d1485f', warnBg: '#fbe3e8', warnDeep: '#8c2b3c', ok: '#2f9e73', okBg: '#e0f3ea', okDeep: '#26795a',
     danger: '#c8404f', dangerDeep: '#a3313f', shadow: '58,48,110', scrim: '40,34,72', tint: '91,82,214' },
 }
-var THEME_IDS = ['ds', 'xiaoke', 'gemini']
-var THEME_LABELS = { ds: '大肥鱼', xiaoke: '小克', gemini: 'Gemini' }
-var THEME_ROLE_NAMES = { ds: '大肥鱼', xiaoke: '小克', gemini: 'Gemini' }
-var THEME_CURRENCY = { ds: '¥', xiaoke: '¥', gemini: '¥' }
+var THEME_IDS = ['ds', 'xiaoke', 'gpt', 'gemini']
+var THEME_LABELS = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘', gemini: 'Gemini' }
+var THEME_ROLE_NAMES = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘', gemini: 'Gemini' }
+var THEME_CURRENCY = { ds: '¥', xiaoke: '¥', gpt: '¥', gemini: '¥' }
 // 主题默认台词：只在**出厂默认泡泡**与「恢复默认」时使用；用户已保存的泡泡配置不动。
 var THEME_LINES = {
   ds: null, // 原版 50 句，不替换
@@ -1346,6 +1350,22 @@ var THEME_LINES = {
     ['谢谢你愿意等我', 3, 11], ['这个我会记在小本本上', 3, 9], ['今天的 token 还够吗', 3, 9],
     ['要休息一下吗？', 3, 11], ['我在这里，随时叫我', 3, 11],
   ],
+  gpt: [
+    ['需要我帮你做点什么？', 10, 22], ['这个问题问得好', 10, 22], ['好的，我马上处理', 10, 22],
+    ['让我先梳理一下思路', 3, 11], ['我可以给出更简洁的方案', 3, 11], ['这里有个边界情况要注意', 3, 11],
+    ['先确认一下需求范围', 3, 9], ['我把步骤拆成三部分', 3, 9], ['这样改的副作用最小', 3, 9],
+    ['建议加上回归测试', 3, 9], ['我已经核对过接口了', 3, 9], ['这个可以复用现有实现', 3, 9],
+    ['需要我补充文档吗？', 3, 11], ['我先给出可验证的版本', 3, 11], ['咱们一步步来', 3, 11],
+    ['这个报错说明依赖没装好', 3, 9], ['缓存可能没失效', 3, 9], ['我确认一下数据来源', 3, 9],
+    ['先做最小可行改动', 3, 9], ['我来写个复现步骤', 3, 9], ['有更稳妥的写法', 3, 11],
+    ['这个我应该早点想到', 3, 11], ['已经按你的要求调整', 3, 11], ['我先跑一遍静态检查', 3, 9],
+    ['需要我继续吗？', 3, 11], ['收到', 10, 22], ['开始吧', 10, 22], ['我准备好了', 10, 22],
+    ['这一步要小心', 3, 11], ['我会保留原有行为', 3, 9], ['先别合并，我再看看', 3, 9],
+    ['这里可以省一次请求', 3, 9], ['接口返回结构变了', 3, 9], ['我加个兜底分支', 3, 9],
+    ['这个命名更清楚', 3, 9], ['我已经写了注释', 3, 9], ['还要我做什么？', 3, 11],
+    ['随时可以回滚', 3, 11], ['我先看一下日志', 3, 9], ['没有问题，继续', 3, 11],
+    ['这次改动很小', 3, 9], ['我把它拆成了两步', 3, 9],
+  ],
   gemini: [
     ['我看到两种可能性', 10, 22], ['这个问题有两面', 10, 22], ['让我同时试试两条路', 10, 22],
     ['我先把资料都找一遍', 3, 11], ['这个我可以直接给你答案', 3, 11], ['我顺手查了一下最新资料', 3, 11],
@@ -1363,19 +1383,18 @@ var THEME_LINES = {
     ['这次改得很轻', 3, 9], ['我分两步走', 3, 9],
   ],
 }
-// 主题默认角色图：指向宿主播种的**预置角色**（theme_xiaoke / theme_gemini），
+// 主题默认角色图：指向宿主播种的**预置角色**（theme_xiaoke / theme_gpt / theme_gemini），
 // 走既有的 /dsh-whale/role-image.png?id=… 通道，不额外开图片接口。
 // 立绘更新靠 ensureThemeRoles() 在启动时按字节比对覆盖（带 bundled 标记），
 // 用户自己换过的同 id 文件不会被写掉。
 var THEME_ROLE_IMG = {
   ds: '', // 空 = 不干预，用原版 image.png
   xiaoke: '/dsh-whale/role-image.png?id=theme_xiaoke',
+  gpt: '/dsh-whale/role-image.png?id=theme_gpt',
   gemini: '/dsh-whale/role-image.png?id=theme_gemini',
 }
 function dshwvThemeNormalize(id) {
   var v = String(id || '')
-  // 旧 id 别名：第三套主题在 0.4.3-sta1n.2 及以前叫 `gpt`，本地缓存里可能还有它。
-  if (v === 'gpt') v = 'gemini'
   return THEME_IDS.indexOf(v) >= 0 ? v : 'ds'
 }
 var dshwvThemeCache = null
@@ -14874,11 +14893,13 @@ function framePaintDefaults() {
 var THEME_FRAME_LINE = {
   ds: '',
   xiaoke: '#d97757',   // Claude 珊瑚橙（与角色/主色一致）
+  gpt: '#7865a5',      // GPT 紫藤
   gemini: '#5b52d6',   // Gemini 星紫
 }
 var THEME_FRAME_BG = {
   ds: '',
   xiaoke: '#faf9f5',   // Claude 米白
+  gpt: '#fffdfd',      // GPT 暖白
   gemini: '#fbfaff',   // Gemini 星白
 }
 function frameThemeLine(hex) {
@@ -18822,6 +18843,15 @@ var THEME_SCHEME_MAP = {
     aurora: 'champagne', // 极光幻彩 → 同上（极光是冷色，暖主题里最扎眼）
     lavender: 'sunset',  // 薰衣草（偏紫）→ 落日熔金：紫与珊瑚不同调
     mint: 'champagne',   // 薄荷汽水 → 香槟鎏金：薄荷偏冷，换暖金
+  },
+  gpt: {
+    indigo: 'galaxy',    // 靛蓝 → 银河星紫：同为紫系，最贴近紫藤主色
+    deepsea: 'galaxy',   // 深海蓝调 → 同上
+    sunset: 'lavender',  // 落日熔金（暖橙）→ 薰衣草梦境：紫主题里暖橙最跳
+    champagne: 'lavender', // 香槟鎏金 → 同上
+    lava: 'galaxy',      // 岩浆熔岩 → 银河星紫
+    amber: 'galaxy',     // 警示橙黄 → 银河星紫
+    forest: 'mint',      // 森林秘语 → 薄荷汽水：更清透，与紫藤更搭
   },
   gemini: {
     indigo: 'galaxy',    // 靛蓝 → 银河星紫：同为紫系，最贴近星紫主色
