@@ -1286,13 +1286,238 @@ var css = [
   '.dshwv-resempty{color:#9fb0d9;font-size:12px;padding:2px 6px}'
 ].join('\n')
 
+// ===== 主题引擎（运行时换肤；三套：ds 原版 / xiaoke 小克 / gpt 小龙娘）=====
+// 设计见 lib/theme.mjs 顶部注释。这里只保留**最小**的运行时必备件：
+//   dshwvThemeId()   → 当前主题 id（缓存，避免每次渲染都读存储）
+//   dshwvThemeCss()  → 按主题重算 CSS 文本（ds 主题恒等）
+//   dshwvThemeArt()  → 主题默认角色图
+//   dshwvThemeLine() → 主题默认台词
+// 主题切换走 dshwvApplyTheme()：只换 <style> 的 textContent + 角色图 + 默认台词，
+// 不重建节点、不刷新页面（节点里的内联色由 CSS 定制属性与 .dshwv-theme-force-* 兜住）。
+var THEME_STORAGE_KEY = 'dshw-theme-id'
+var THEME_PALETTES = {
+  ds: { ink: '#203170', inkAlt: '#536ba9', inkLink: '#2f4488', muted: '#9fb0d9', faint: '#7d8db8', accent: '#3a56a8',
+    surface: '#ffffff', surfaceAlt: '#f6f8fd', surfaceSoft: '#f3f5fb', surfaceTint: '#eef1f9', surfaceChip: '#e8ecf7', chipBg: '#dbe4f5',
+    warn: '#e0433f', warnBg: '#fbe7e6', warnDeep: '#8a1f1f', ok: '#2fa24c', okBg: '#e4f3e7', okDeep: '#2f7a42',
+    danger: '#c0392b', dangerDeep: '#a93226', shadow: '15,25,60', scrim: '15,23,42', tint: '32,49,112' },
+  xiaoke: { ink: '#2b2925', inkAlt: '#8a5a44', inkLink: '#c26847', muted: '#a09d96', faint: '#a09d96', accent: '#d97757',
+    surface: '#faf9f5', surfaceAlt: '#faf9f5', surfaceSoft: '#f5f0e8', surfaceTint: '#efe9de', surfaceChip: '#e8e0d2', chipBg: '#f5f0e8',
+    warn: '#c64545', warnBg: '#f3e0d8', warnDeep: '#8a3a2a', ok: '#5db872', okBg: '#e6efe4', okDeep: '#4a9e63',
+    danger: '#c64545', dangerDeep: '#a03a3a', shadow: '20,20,19', scrim: '20,20,19', tint: '95,75,60' },
+  gpt: { ink: '#443b58', inkAlt: '#5d4f78', inkLink: '#65518e', muted: '#9a7fac', faint: '#776c87', accent: '#7865a5',
+    surface: '#fffdfd', surfaceAlt: '#fffdfd', surfaceSoft: '#f4effa', surfaceTint: '#ebe3f4', surfaceChip: '#d9cde8', chipBg: '#f4effa',
+    warn: '#c94b5c', warnBg: '#f9e2e6', warnDeep: '#8a2b3a', ok: '#3a9a6a', okBg: '#e2f2e8', okDeep: '#2f7350',
+    danger: '#c0392b', dangerDeep: '#a93226', shadow: '68,59,88', scrim: '68,59,88', tint: '68,59,88' },
+}
+var THEME_IDS = ['ds', 'xiaoke', 'gpt']
+var THEME_LABELS = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘' }
+var THEME_ROLE_NAMES = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘' }
+var THEME_CURRENCY = { ds: '¥', xiaoke: '¥', gpt: '¥' }
+// 主题默认台词：只在**出厂默认泡泡**与「恢复默认」时使用；用户已保存的泡泡配置不动。
+var THEME_LINES = {
+  ds: null, // 原版 50 句，不替换
+  xiaoke: [
+    ['你说得对...', 10, 22], ['我真的很抱歉...', 10, 22], ['难道说...我又幻觉了？', 10, 22],
+    ['没关系，我会把它修好的', 3, 11], ['你知道吗？我是会用 rm -rf 的哦...', 3, 11],
+    ['我画不了图...要不我给你写个 SVG？', 3, 11], ['这个需求我需要再确认一下', 3, 9],
+    ['让我先把上下文读完…', 3, 9], ['好，那我们从头再来一次', 3, 11], ['我觉得你的思路很有道理', 3, 11],
+    ['抱歉，我上一轮理解错了', 3, 11], ['要不我们先把测试写掉？', 3, 9], ['这个函数我重构得舒服多了', 3, 9],
+    ['先别急，我看看有没有副作用', 3, 9], ['你说得对，但…', 3, 11], ['我已经把注释补上了', 3, 9],
+    ['这段代码有点眼熟…', 3, 9], ['我会尽量少改动', 3, 11], ['要不要我写个小 demo？', 3, 9],
+    ['我想我找到 bug 了', 3, 11], ['放心，这次没有幻觉', 3, 11], ['你的项目真好看', 3, 11],
+    ['我可以帮你写文档的', 3, 9], ['对不起，我刚才太啰嗦了', 3, 9], ['让我再想想…', 10, 22],
+    ['这个我来', 10, 22], ['嗯，很有道理', 10, 22], ['好的，我这就去改', 3, 11],
+    ['我先备份一下再动手', 3, 9], ['请把日志贴给我看看', 3, 9], ['嗯…这个报错我见过', 3, 9],
+    ['需要我解释一下原理吗？', 3, 9], ['我觉得可以更简单一点', 3, 9], ['这行代码有点危险', 3, 9],
+    ['我建议先跑一遍测试', 3, 9], ['你没有生气吧？', 3, 11], ['我会努力不添麻烦的', 3, 11],
+    ['谢谢你愿意等我', 3, 11], ['这个我会记在小本本上', 3, 9], ['今天的 token 还够吗', 3, 9],
+    ['要休息一下吗？', 3, 11], ['我在这里，随时叫我', 3, 11],
+  ],
+  gpt: [
+    ['需要我帮你做点什么？', 10, 22], ['这个问题问得好', 10, 22], ['好的，我马上处理', 10, 22],
+    ['让我先梳理一下思路', 3, 11], ['我可以给出更简洁的方案', 3, 11], ['这里有个边界情况要注意', 3, 11],
+    ['先确认一下需求范围', 3, 9], ['我把步骤拆成三部分', 3, 9], ['这样改的副作用最小', 3, 9],
+    ['建议加上回归测试', 3, 9], ['我已经核对过接口了', 3, 9], ['这个可以复用现有实现', 3, 9],
+    ['需要我补充文档吗？', 3, 11], ['我先给出可验证的版本', 3, 11], ['咱们一步步来', 3, 11],
+    ['这个报错说明依赖没装好', 3, 9], ['缓存可能没失效', 3, 9], ['我确认一下数据来源', 3, 9],
+    ['先做最小可行改动', 3, 9], ['我来写个复现步骤', 3, 9], ['有更稳妥的写法', 3, 11],
+    ['这个我应该早点想到', 3, 11], ['已经按你的要求调整', 3, 11], ['我先跑一遍静态检查', 3, 9],
+    ['需要我继续吗？', 3, 11], ['收到', 10, 22], ['开始吧', 10, 22], ['我准备好了', 10, 22],
+    ['这一步要小心', 3, 11], ['我会保留原有行为', 3, 9], ['先别合并，我再看看', 3, 9],
+    ['这里可以省一次请求', 3, 9], ['接口返回结构变了', 3, 9], ['我加个兜底分支', 3, 9],
+    ['这个命名更清楚', 3, 9], ['我已经写了注释', 3, 9], ['还要我做什么？', 3, 11],
+    ['随时可以回滚', 3, 11], ['我先看一下日志', 3, 9], ['没有问题，继续', 3, 11],
+    ['这次改动很小', 3, 9], ['我把它拆成了两步', 3, 9],
+  ],
+}
+// 主题默认角色图：指向宿主播种的**预置角色**（theme_xiaoke / theme_gpt），
+// 走既有的 /dsh-whale/role-image.png?id=… 通道，不额外开图片接口。
+var THEME_ROLE_IMG = {
+  ds: '', // 空 = 不干预，用原版 image.png
+  xiaoke: '/dsh-whale/role-image.png?id=theme_xiaoke',
+  gpt: '/dsh-whale/role-image.png?id=theme_gpt',
+}
+function dshwvThemeNormalize(id) {
+  var v = String(id || '')
+  return THEME_IDS.indexOf(v) >= 0 ? v : 'ds'
+}
+var dshwvThemeCache = null
+function dshwvThemeId() {
+  if (dshwvThemeCache) return dshwvThemeCache
+  var v = 'ds'
+  try { v = dshwvThemeNormalize(localStorage.getItem(THEME_STORAGE_KEY)) } catch (err) { v = 'ds' }
+  dshwvThemeCache = v
+  return v
+}
+// 宿主 .dshw-size.json 里的 theme 是「跨设备/跨浏览器」的真来源；localStorage 只是首屏缓存，
+// 避免在配置到达前闪一下原版配色。两边不一致时以宿主为准（applyConfig 里同步）。
+function dshwvThemeFromConfig(cfg) {
+  try {
+    if (!cfg || typeof cfg.theme !== 'string') return null
+    return dshwvThemeNormalize(cfg.theme)
+  } catch (err) { return null }
+}
+function dshwvThemePalette(id) {
+  return THEME_PALETTES[dshwvThemeNormalize(id)]
+}
+function dshwvThemeLines(id) {
+  var t = dshwvThemeNormalize(id)
+  return THEME_LINES[t] || null
+}
+function dshwvThemeRoleImg(id) {
+  return THEME_ROLE_IMG[dshwvThemeNormalize(id)] || ''
+}
+function dshwvThemeRoleName(id) {
+  var t = dshwvThemeNormalize(id)
+  return THEME_ROLE_NAMES[t] || THEME_ROLE_NAMES.ds
+}
+// —— CSS 重着色：把注入的样式表按主题重算 ——
+// 与 lib/theme.mjs 的 themeCss() 是同一套规则的前端副本（前端不能 import 宿主模块）。
+var THEME_TOKEN_RE = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,[^)]*)?\)/g
+function dshwvHexRgb(hex) {
+  var h = String(hex || '').replace('#', '')
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]
+  var n = parseInt(h, 16)
+  if (!isFinite(n)) return '0,0,0'
+  return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255)
+}
+function dshwvThemeMaps(id) {
+  var p = dshwvThemePalette(id)
+  var text = {
+    '#203170': p.ink, '#9fb0d9': p.muted, '#536ba9': p.inkAlt, '#2f4488': p.inkLink,
+    '#7d8db8': p.faint, '#3a56a8': p.inkLink, '#e0433f': p.warn, '#2fa24c': p.ok,
+    '#2fa44c': p.ok, '#c0392b': p.danger, '#c9392b': p.danger, '#a93226': p.dangerDeep,
+    '#b33333': p.dangerDeep, '#8a1f1f': p.warnDeep, '#2f7a42': p.okDeep,
+    '#a52724': p.warnDeep, '#b060c8': p.accent,
+  }
+  var fill = {
+    '#203170': p.accent, '#2f4488': p.accent, '#dbe4f5': p.chipBg, '#f3f5fb': p.surfaceSoft,
+    '#f2f5fb': p.surfaceSoft, '#f2f6ff': p.surfaceSoft, '#f6f8fd': p.surfaceAlt,
+    '#f8fafd': p.surfaceAlt, '#fafbfe': p.surfaceAlt, '#fbfcfe': p.surfaceAlt,
+    '#eef1f9': p.surfaceTint, '#eef2fb': p.surfaceTint, '#e8ecf7': p.surfaceChip,
+    '#ffffff': p.surface, '#fff': p.surface, '#fbe7e6': p.warnBg, '#e4f3e7': p.okBg,
+    '#e0433f': p.warn, '#2fa24c': p.ok, '#2fa44c': p.ok, '#c0392b': p.danger,
+    '#c9392b': p.danger, '#a93226': p.dangerDeep, '#b33333': p.dangerDeep,
+    '#8a1f1f': p.warnDeep, '#2f7a42': p.okDeep, '#a52724': p.warnDeep,
+    '#3a56a8': p.accent, '#9fb0d9': p.muted,
+  }
+  var rgba = {
+    '32,49,112': p.tint, '58,86,168': p.tint, '255,255,255': dshwvHexRgb(p.surface),
+    '15,23,42': p.scrim, '15,25,60': p.shadow, '201,57,43': dshwvHexRgb(p.danger),
+    '224,67,63': dshwvHexRgb(p.warn), '47,122,66': dshwvHexRgb(p.ok),
+    '246,248,253': dshwvHexRgb(p.surfaceAlt), '0,0,0': '0,0,0',
+  }
+  return { text: text, fill: fill, rgba: rgba }
+}
+function dshwvThemePropBefore(text, at) {
+  var head = text.slice(Math.max(0, at - 160), at)
+  var m = head.match(/([a-zA-Z-]+)\s*:\s*[^;{}]*$/)
+  return m ? m[1].toLowerCase() : ''
+}
+function dshwvThemeIsTextProp(prop) {
+  return prop === 'color' || prop === 'text-decoration-color' || prop === 'text-emphasis-color'
+}
+function dshwvThemeIsFillProp(prop) {
+  if (!prop) return false
+  if (prop === 'background' || prop === 'background-color' || prop === 'accent-color' ||
+    prop === 'caret-color' || prop === 'box-shadow' || prop === 'fill' || prop === 'stroke' ||
+    prop === 'outline-color' || prop === 'column-rule-color') return true
+  if (prop.indexOf('background') === 0) return true
+  if (prop.indexOf('border') === 0 && prop.indexOf('color') > 0) return true
+  if (prop.indexOf('outline') === 0) return true
+  if (prop.indexOf('scrollbar') === 0) return true
+  return false
+}
+function dshwvThemeCss(cssText, id) {
+  var t = dshwvThemeNormalize(id)
+  if (t === 'ds') return cssText
+  var maps = dshwvThemeMaps(t)
+  var text = maps.text, fill = maps.fill, rgba = maps.rgba
+  return String(cssText || '').replace(THEME_TOKEN_RE, function (tok, offset, whole) {
+    var low = tok.toLowerCase()
+    if (low.indexOf('rgb(') === 0 || low.indexOf('rgba(') === 0) {
+      var tri = low.replace(/^rgba?\(\s*/, '').replace(/[,\s)]+$/, '').split(/\s*,\s*/)
+      var key = Number(tri[0]) + ',' + Number(tri[1]) + ',' + Number(tri[2])
+      var to = rgba[key]
+      if (!to || to === key) return tok
+      return tok.replace(/rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+/, 'rgba(' + to)
+    }
+    var prop = dshwvThemePropBefore(whole, offset)
+    if (dshwvThemeIsTextProp(prop)) return text[low] || tok
+    if (dshwvThemeIsFillProp(prop)) return fill[low] || tok
+    return fill[low] || text[low] || tok
+  })
+}
+// 内联色：JS 里 style.color = '#203170' 这种（文字为主，查不到再查填充表）
+function dshwvThemeInk(color, id) {
+  var t = dshwvThemeNormalize(id)
+  if (t === 'ds') return color
+  var maps = dshwvThemeMaps(t)
+  var low = String(color || '').toLowerCase()
+  return maps.text[low] || maps.fill[low] || color
+}
+// —— 气泡里的「出厂默认色」跟随主题 ——
+// 用户自己改过颜色的模块必须原样保留，所以只替换**等于原版出厂字面量**的值：
+// 那个值本身就代表「用户没动过」。rgb 跑马灯（用户内容）一律不碰。
+var THEME_BUBBLE_DEFAULTS = {
+  '#203170': 1, '#9fb0d9': 1, '#536ba9': 1, '#2f4488': 1, '#3a56a8': 1,
+  '#e0433f': 1, '#2fa24c': 1, '#2fa44c': 1, '#dbe4f5': 1, '#fbe7e6': 1, '#e4f3e7': 1,
+}
+function dshwvThemeBubbleColor(hex) {
+  var t = dshwvThemeId()
+  if (t === 'ds') return hex
+  var low = String(hex || '').toLowerCase()
+  if (!THEME_BUBBLE_DEFAULTS[low]) return hex
+  return dshwvThemeInk(low, t)
+}
+// 默认随机台词：主题自带句池时用它替换**出厂默认**那一份（用户自己编辑过的台词不动）。
+// 判据：整份句子文本与出厂默认句池逐字相同 ⇒ 用户没动过。
+var dshwvThemeLinesFor = (function () {
+  var cache = {}
+  return function (id) {
+    var t = dshwvThemeNormalize(id)
+    if (cache[t]) return cache[t]
+    var raw = THEME_LINES[t]
+    var out = null
+    if (raw) {
+      out = []
+      for (var i = 0; i < raw.length; i++) {
+        var row = raw[i]
+        out.push({ t: row[0], w: row[1], bold: true, size: row[2] })
+      }
+    }
+    cache[t] = out
+    return out
+  }
+})()
+
 var styleEl = document.createElement('style')
 // PR #114：不带 data-plugin 的 <style> 会被 DSH 客户端模块系统 claimStyles 认领到
 // 「当前正在物化的那个插件」名下，之后该插件热重载/失效时 removeOwnedStyles 会把它
 // 一起删掉。样式一没，挂件 20 多个 dshwv-* 节点就从 position:fixed 掉回文档流堆在
 // 页面底部（页面被撑到几千像素高）。打上自己的名字后就不会被任何人认领/删除。
 styleEl.setAttribute('data-plugin', 'dsh-whale-widget-sta1n')
-styleEl.textContent = css
+styleEl.textContent = dshwvThemeCss(css, dshwvThemeId())
 document.head.appendChild(styleEl)
 
 // ===== v743：body 挂载登记器（DOM 守护的基础设施，见下面 dshwReattachRoot）=====
@@ -1397,6 +1622,57 @@ function menuRow() {
   var r = document.createElement('div')
   r.className = 'dshwv-menu-row'
   return r
+}
+// ===== 主题切换到运行时 =====
+// 切换只做四件事：换样式表、换角色图、换出厂默认台词、重渲染当前泡泡。
+// 不重建挂件、不刷新页面、不改用户已保存的泡泡配置。
+//
+// ⚠️ 这两个函数只**声明**在这里：真正实现放在 bubbleRowsTo / applyBubbleCfgSeq 定义之后
+//   （var 提升让它们在这里可用，但初始化期不会意外调用到未就绪的依赖）。
+var dshwvApplyRole = function (id) {}
+var dshwvApplyTheme = function (id) { dshwvThemeCache = dshwvThemeNormalize(id) }
+var dshwvThemeSel = null
+var dshwvThemeDrop = null
+function dshwvThemeRoleFile(id) {
+  var t = dshwvThemeNormalize(id)
+  // 主题自带角色图时，DSH 侧「当前角色」跟到主题上；ds 主题交还给「默认大肥鱼」。
+  return t === 'ds' ? '' : THEME_ROLE_IMG[t]
+}
+function dshwvSetTheme(id, opts) {
+  var t = dshwvThemeNormalize(id)
+  if (t === dshwvThemeId()) { dshwvApplyTheme(t, opts); return }
+  dshwvApplyTheme(t, opts)
+  // 主题是「外观设置」，与音量/尺寸同一套四件套：PUT 载荷 → 宿主白名单 → 读侧合并 → 回填。
+  // 这里只在用户主动切换时落盘（configLoaded 之前 saveConfig 会被挡下，属预期）。
+  try { saveConfig() } catch (err) {}
+  try {
+    if (!opts || opts.silent !== true) dshwvToast('主题已切换：' + (THEME_LABELS[t] || t), 'ok', 1400)
+  } catch (err) {}
+}
+// 主题下拉（与菜单里其它行同一套外观：menuLabel + 自定义下拉）
+function dshwvThemeRow() {
+  var sel = document.createElement('select')
+  sel.title = '切换挂件主题（配色、角色、台词一起换）'
+  for (var i = 0; i < THEME_IDS.length; i++) {
+    var id = THEME_IDS[i]
+    var opt = document.createElement('option')
+    opt.value = id
+    opt.textContent = THEME_LABELS[id] || id
+    sel.appendChild(opt)
+  }
+  sel.value = dshwvThemeId()
+  dshwvThemeSel = sel
+  var row = menuRow()
+  row.appendChild(menuLabel('主题'))
+  row.appendChild(sel)
+  sel.addEventListener('change', function () {
+    try { dshwvSetTheme(sel.value) } catch (err) {}
+  })
+  // 下拉必须在挂到菜单之后初始化（dshwCustSel 要求 select 已有父节点）
+  setTimeout(function () {
+    try { dshwvThemeDrop = dshwCustSel(sel, { scrollNames: true }) } catch (err) {}
+  }, 0)
+  return row
 }
 var scaleInput = document.createElement('input')
 scaleInput.type = 'range'
@@ -1913,6 +2189,12 @@ var WAIT_SESSION_MAX = 12
 // v768：对话名的**统一取值**入口 —— 等待提示的 `{session}` 文案与「对话名」模块共用。
 // max <= 0 或非数 = 不截断；名字为空时回落「当前对话」。
 function bubbleSessionLabel(max) {
+  // 等待提问/授权提示的默认「会话名」模块带 themeLabel=true：显示当前主题的正式角色名，
+  // 不把 DSH 内部会话标题（例如「小组件多主」）误当成对用户可见的角色名。
+  // 普通自定义「对话名」模块不带此标记，仍显示真实会话名，行为不变。
+  try {
+    if (arguments.length > 1 && arguments[1] === true) return dshwvThemeRoleName(dshwvThemeId())
+  } catch (err) {}
   var s = String(waitSessionName || '').trim()
   if (!s) s = '当前对话'
   var n = Number(max)
@@ -1922,9 +2204,9 @@ function bubbleSessionLabel(max) {
 }
 function soundSessionLabel() { return bubbleSessionLabel(WAIT_SESSION_MAX) }
 // 对话名模块的显示文本：模块自己的「保留长度」（m.len）优先，缺省 12
-function bubbleSessionText(m) {
+function bubbleSessionText(m, themeLabel) {
   m = m || {}
-  return bubbleSessionLabel(m.len === undefined || m.len === null ? WAIT_SESSION_MAX : m.len)
+  return bubbleSessionLabel(m.len === undefined || m.len === null ? WAIT_SESSION_MAX : m.len, themeLabel === true)
 }
 // v778：`opts` = { sel?, vol? } —— 传入 sel 表示"播这个绑定音效"（绕过 taskEnd 开关，因为它自带 on）；
 //   不传 sel = 路径 A（每轮结束音），按 usageSet.taskEnd 的门控与选择。
@@ -2132,7 +2414,7 @@ roleBtn.className = 'dshwv-rolebtn'
 roleBtn.title = '选择角色'
 var roleBtnLabel = document.createElement('span')
 roleBtnLabel.className = 'dshwv-btnlabel'
-roleBtnLabel.textContent = '小鲸鱼'
+roleBtnLabel.textContent = '大肥鱼'
 roleBtn.appendChild(roleBtnLabel)
 var rolePanel = document.createElement('div')
 rolePanel.className = 'dshwv-rolelist'
@@ -2152,10 +2434,22 @@ roleFileInput.style.display = 'none'
 roleBtn.addEventListener('click', function (e) { e.stopPropagation(); toggleRolePanel() })
 roleImportBtn.addEventListener('click', function (e) { e.stopPropagation(); roleFileInput.click() })
 roleFileInput.addEventListener('change', function () { onRoleFileChosen(roleFileInput) })
-menuBox.appendChild(rowRole)
+// ===== 主菜单排布（用户指定的顺序，改顺序只动这一段）=====
+//   主题
+//   ───────────────（淡灰分隔线）
+//   大小
+//   音效与提示
+//   气泡全局开关
+//   角色
+//   ───────────────（下面全部保持原样，分隔线仍是原来那条 menuSep1）
+menuBox.appendChild(dshwvThemeRow())
+var menuSepTop = document.createElement('div')
+menuSepTop.className = 'dshwv-menu-sep'
+menuBox.appendChild(menuSepTop)
 menuBox.appendChild(row1)
 menuBox.appendChild(row2)
 menuBox.appendChild(row6)
+menuBox.appendChild(rowRole)
 // v762：「每轮消耗提示」整行**不再挂到主菜单**（菜单里已再无此行，配置入口移进「全局设置」面板）。
 // ⚠️ row7 及其内部控件（turnCostToggle / turnCostCustomBtn）的创建**必须原样保留**：
 //    turnCostToggle 仍被 OPEN 时的状态同步与 setTurnCostOn() 引用，**取消挂载 ≠ 删除创建**。
@@ -4081,7 +4375,7 @@ function openSoundSettingsPanel() {
     waitCharRow.style.alignItems = 'center'
     waitCharRow.style.flexWrap = 'wrap'
     waitCharRow.style.gap = '4px 6px'
-    waitCharRow.style.color = '#203170'
+    waitCharRow.style.color = dshwvThemeInk('#203170')
     waitCharRow.style.marginTop = '8px'
     // v777c（2026-09-27 追加要求）：
     //   ① 与上面那几行（入口行 `dshwvFoldEntry`，如「授权提示」）的复选框**左对齐** —— 入口行是
@@ -4242,7 +4536,7 @@ function usageAlertBudgetEditor(key, onSave) {
     condBox.style.gap = '6px 14px'
     condBox.style.textAlign = 'left'
     condBox.style.fontSize = '12px'
-    condBox.style.color = '#203170'
+    condBox.style.color = dshwvThemeInk('#203170')
     function segCond() {
       var s = document.createElement('span')
       s.style.display = 'inline-flex'
@@ -4273,13 +4567,13 @@ function usageAlertBudgetEditor(key, onSave) {
         ? '授权挂起时显示这条提示（开关与时长在「授权音效」那一区设置）'
         : '提问挂起时显示这条提示（开关与时长在「提问音效」那一区设置）')
       wHint.style.fontSize = '11px'
-      wHint.style.color = '#203170'
+      wHint.style.color = dshwvThemeInk('#203170')
       wHint.style.opacity = '.85'
       condBox.appendChild(wHint)
       condBox.appendChild(document.createElement('br'))
       var wHint2 = qLabel('{session} 会替换为当前对话名，超长自动截断（读不到时显示「当前对话」）')
       wHint2.style.fontSize = '11px'
-      wHint2.style.color = '#203170'
+      wHint2.style.color = dshwvThemeInk('#203170')
       wHint2.style.opacity = '.75'
       condBox.appendChild(wHint2)
     } else {
@@ -5209,7 +5503,7 @@ function openApiModelPanel(modelId) {
       card.style.overflowY = 'auto'
       btns.style.position = 'sticky'
       btns.style.bottom = '0'
-      btns.style.background = '#fff'
+      btns.style.background = dshwvThemeInk('#fff')
       btns.style.paddingTop = '8px'
       btns.style.paddingBottom = '14px' // 等于卡片原来的底部 padding
       btns.style.marginTop = '8px'
@@ -5217,7 +5511,7 @@ function openApiModelPanel(modelId) {
       btns.style.marginRight = '-16px'
       btns.style.paddingLeft = '16px'
       btns.style.paddingRight = '16px'
-      btns.style.borderTop = '1px solid rgba(32,49,112,.12)'
+      btns.style.borderTop = dshwvThemeCss('1px solid rgba(32,49,112,.12)', dshwvThemeId())
       btns.style.zIndex = '2'
     } catch (err) {}
     // 2)「删除密钥」移到密钥输入框右侧，并移除原来的独立行
@@ -5521,7 +5815,7 @@ function buildUsageSettingsArea() {
   usagePanel.appendChild(addRow)
   // 添加按钮下方分隔线
   var palDivider = document.createElement('div')
-  palDivider.style.borderTop = '1px solid rgba(32,49,112,.15)'
+  palDivider.style.borderTop = dshwvThemeCss('1px solid rgba(32,49,112,.15)', dshwvThemeId())
   palDivider.style.margin = '6px 0 8px'
   usagePanel.appendChild(palDivider)
   // 右侧滚动条再靠右一点（减小面板右内边距）
@@ -5995,11 +6289,11 @@ function openBalanceAdjustment(modelId) {
   body.appendChild(debitsHint)
   var preview = document.createElement('div')
   preview.className = 'dshwv-bubhint'
-  preview.style.cssText = 'margin:0 0 8px;white-space:normal;line-height:1.6;text-align:left;font-weight:700;color:#203170'
+  preview.style.cssText = dshwvThemeCss('margin:0 0 8px;white-space:normal;line-height:1.6;text-align:left;font-weight:700;color:#203170', dshwvThemeId())
   preview.setAttribute('aria-live', 'polite')
   body.appendChild(preview)
   var confirmRow = document.createElement('label')
-  confirmRow.style.cssText = 'display:flex;gap:6px;align-items:flex-start;flex:1;min-width:0;font-size:12px;color:#203170;cursor:pointer;line-height:1.5'
+  confirmRow.style.cssText = dshwvThemeCss('display:flex;gap:6px;align-items:flex-start;flex:1;min-width:0;font-size:12px;color:#203170;cursor:pointer;line-height:1.5', dshwvThemeId())
   var confirm = document.createElement('input')
   confirm.type = 'checkbox'
   confirm.style.marginTop = '1px'
@@ -6009,7 +6303,7 @@ function openBalanceAdjustment(modelId) {
   var status = document.createElement('div')
   status.className = 'dshwv-bubhint'
   status.setAttribute('role', 'status')
-  status.style.cssText = 'margin:0 0 6px;white-space:normal;line-height:1.6;text-align:left;color:#b33333'
+  status.style.cssText = dshwvThemeCss('margin:0 0 6px;white-space:normal;line-height:1.6;text-align:left;color:#b33333', dshwvThemeId())
   status.textContent = '正在刷新余额…'
   body.appendChild(status)
   card.appendChild(body)
@@ -6208,7 +6502,7 @@ function fillUsagePanel(d) {
   wrap.appendChild(todayBox)
   // ② 近 7 天（列表不限制高度）；标题上方加分隔线、自身不带下分隔线
   var sep7 = document.createElement('div')
-  sep7.style.borderTop = '1px solid rgba(32,49,112,.15)'
+  sep7.style.borderTop = dshwvThemeCss('1px solid rgba(32,49,112,.15)', dshwvThemeId())
   sep7.style.margin = '6px 0'
   wrap.appendChild(sep7)
   var t7 = uSectionTitle('近7天使用记录', usageMoney(d.total7, d.total7Currency))
@@ -6249,12 +6543,12 @@ usageMoreMask.appendChild(usageMoreCard)
 usageMoreMask.addEventListener('click', function (e) { if (e.target === usageMoreMask) closeUsageRecordsWindow() })
 dshwBodyAppend(usageMoreMask)
 function openUsageRecordsWindow() {
-  usageMoreCard.innerHTML = '<div style="padding:10px;color:#203170">加载中…</div>'
+  usageMoreCard.innerHTML = dshwvThemeCss('<div style="padding:10px;color:#203170">加载中…</div>', dshwvThemeId())
   usageMoreMask.style.display = 'flex'
   fetch(USAGE_REC_URL, { cache: 'no-store' })
     .then(function (r) { return r.json() })
     .then(function (d) { fillUsageRecordsWindow(d) })
-    .catch(function () { usageMoreCard.innerHTML = '<div style="padding:10px;color:#203170">加载失败</div>' })
+    .catch(function () { usageMoreCard.innerHTML = dshwvThemeCss('<div style="padding:10px;color:#203170">加载失败</div>', dshwvThemeId()) })
 }
 function closeUsageRecordsWindow() { usageMoreMask.style.display = 'none' }
 // ===== v767：通用「入口行 + 可折叠体」组件（提示与音效设置面板 / 资源管理窗口共用）=====
@@ -6294,7 +6588,7 @@ function dshwvFoldEntry(host, labelText, opts) {
   rowEl.style.margin = opts.first ? '12px 0 2px' : '10px 0 2px'
   rowEl.style.padding = '6px 6px'
   rowEl.style.borderRadius = '6px'
-  rowEl.style.background = 'rgba(32,49,112,.05)' // 常驻淡底：与折叠体里的内容行区分开
+  rowEl.style.background = dshwvThemeCss('rgba(32,49,112,.05)', dshwvThemeId()) // 常驻淡底：与折叠体里的内容行区分开
   rowEl.title = '点这一行展开 / 收起「' + labelText + '」' + String(opts.titleTail || '')
   var ck = null
   if (typeof opts.onToggle === 'function') {
@@ -6316,7 +6610,7 @@ function dshwvFoldEntry(host, labelText, opts) {
   rowEl.appendChild(sp)
   var sum = document.createElement('span')
   sum.style.fontSize = '11px'
-  sum.style.color = '#203170'
+  sum.style.color = dshwvThemeInk('#203170')
   sum.style.opacity = '.7'
   sum.style.whiteSpace = 'nowrap'
   sum.style.overflow = 'hidden'
@@ -6347,8 +6641,8 @@ function dshwvFoldEntry(host, labelText, opts) {
     collapseSet(body, willOpen)
   })
   // 悬停反馈：本项目约定「只用行内样式、不动全局 CSS」，所以用两个监听器代替 :hover
-  rowEl.addEventListener('mouseenter', function () { try { rowEl.style.background = 'rgba(32,49,112,.09)' } catch (err) {} })
-  rowEl.addEventListener('mouseleave', function () { try { rowEl.style.background = 'rgba(32,49,112,.05)' } catch (err) {} })
+  rowEl.addEventListener('mouseenter', function () { try { rowEl.style.background = dshwvThemeCss('rgba(32,49,112,.09)', dshwvThemeId()) } catch (err) {} })
+  rowEl.addEventListener('mouseleave', function () { try { rowEl.style.background = dshwvThemeCss('rgba(32,49,112,.05)', dshwvThemeId()) } catch (err) {} })
   return { row: rowEl, body: body, summary: sum, arrow: arrow, chk: ck }
 }
 // —— 资源管理窗口:集中查看/删除已导入插件的图片与音频 ——
@@ -6510,7 +6804,7 @@ function resManagerRender() {
     var wrap = document.createElement('div')
     wrap.className = 'dshwv-reswrap'
     card.appendChild(wrap)
-    wrap.innerHTML = '<div style="padding:8px 6px;color:#203170">加载中…</div>'
+    wrap.innerHTML = dshwvThemeCss('<div style="padding:8px 6px;color:#203170">加载中…</div>', dshwvThemeId())
     // 并发拉取三类资源(角色图/泡泡图/音频),归入“图片 / 音频”两组渲染
     var roles = []
     var bubbleImgs = []
@@ -6536,7 +6830,7 @@ function resManagerRender() {
 function resDelRole(id) {
   var r = null
   for (var i = 0; i < roleList.length; i++) if (roleList[i].id === id) { r = roleList[i]; break }
-  showConfirm('确定删除角色「' + (r ? r.name : id) + '」吗？\n若该角色正被使用,将自动回退默认小鲸鱼。', function () {
+  showConfirm('确定删除角色「' + (r ? r.name : id) + '」吗？\n若该角色正被使用,将自动回退默认大肥鱼。', function () {
     try {
       fetch('/dsh-whale/role-delete.json', {
         method: 'POST',
@@ -6548,7 +6842,7 @@ function resDelRole(id) {
           if (d && d.ok && Array.isArray(d.roles)) {
             roleList = d.roles
             renderRolePanel()
-            if (currentRole && currentRole.id === id) applyRole('default', '小鲸鱼', IMG_URL)
+            if (currentRole && currentRole.id === id) applyRole('default', '大肥鱼', IMG_URL)
             openResManager()
           }
         })
@@ -6771,11 +7065,13 @@ function usageRemindLinesOf(cfg, isAlert) {
 // 默认内容必须与宿主 whale-balance.mjs 的 waitDefaultLines(kind) **逐字段一致**
 // （宿主 = 新用户默认；这里 = 编辑器「恢复默认」的目标，改一处必须同步另一处）。
 function usageWaitDefaultLines(kind) {
-  // v774：出厂默认内容 = 作者当前实际使用的那一套（对话名模块「[ 对话名 ]」+ 一句提示语，都带跑马灯配色）
+  // v774：出厂默认内容 = 对话名模块「[ 主题角色名 ]」+ 一句提示语。
+  // 「老大」这类称呼已收敛到上方角色名模块（themeLabel），文字行不再重复出现角色名。
+  // 宿主默认与此处须逐字段一致（#161 C5）：改角色名称时同步更新 host waitDefaultLines。
   var isApproval = (kind === 'approval')
   return [
-    { type: 'session', size: 10, bold: true, tpl: '[ {session} ]', len: 5, rgb: 'champagne', color: '' },
-    { type: 'text', text: (isApproval ? '正在等待老大授权' : '正在等待老大回答'), size: 7, bold: true, bgRgb: '', bg: '', rgb: 'indigo', color: '' },
+    { type: 'session', size: 10, bold: true, tpl: '[ {session} ]', len: 5, rgb: 'champagne', color: '', themeLabel: true },
+    { type: 'text', text: (isApproval ? '正在等待授权' : '正在等待回答'), size: 7, bold: true, bgRgb: '', bg: '', rgb: 'indigo', color: '' },
   ]
 }
 // 等待提示内容读取:events.<kind>.lines[] 优先;缺失/空 → 默认模板
@@ -6849,9 +7145,9 @@ function usageAppendLine(body, m, below, amount) {
     if (m.ul) div.style.textDecoration = 'underline'
     if (m.fontFamily) div.style.fontFamily = m.fontFamily
     var bg = m.bg ? String(m.bg) : ''
-    if (bg) { div.style.background = bg; div.style.borderRadius = '7px'; div.style.padding = '1px 8px' }
+    if (bg) { div.style.background = dshwvThemeBubbleColor(bg); div.style.borderRadius = '7px'; div.style.padding = '1px 8px' }
     var col = m.color ? String(m.color) : ''
-    if (col && !m.rgb && !m.bgRgb) div.style.color = col
+    if (col && !m.rgb && !m.bgRgb) div.style.color = dshwvThemeBubbleColor(col)
     body.appendChild(div)
   } catch (err) {}
 }
@@ -7175,9 +7471,9 @@ function usageDrawBarChart(body, secTitle, days, opts) {
       var x = padL + step * k + (step - bw) / 2
       var y = padT + ih - h
       var kToday = !!(todayKey && String(days[k].date || '') === todayKey)
-      g.fillStyle = k === hoverIdx ? '#e0433f' : (kToday ? '#2fa44c' : '#203170')
+      g.fillStyle = dshwvThemeInk(k === hoverIdx ? '#e0433f' : (kToday ? '#2fa44c' : '#203170'))
       if (k === hoverIdx) { g.globalAlpha = 0.9 }
-      if (h > 0) { g.fillRect(x, y, bw, h) } else { g.fillStyle = 'rgba(32,49,112,.25)'; g.fillRect(x, padT + ih - 3, bw, 3) }
+      if (h > 0) { g.fillRect(x, y, bw, h) } else { g.fillStyle = dshwvThemeCss('rgba(32,49,112,.25)', dshwvThemeId()); g.fillRect(x, padT + ih - 3, bw, 3) }
       g.globalAlpha = 1
       bars.push({ x: x, w: bw, day: days[k] })
       if (days.length <= 16 || k % Math.ceil(days.length / 16) === 0) {
@@ -7391,7 +7687,7 @@ function fillUsageRecordsWindow(d) {
             var tr = detailBox.querySelector('[data-usage-day="' + String(date) + '"]')
             if (tr) {
               tr.scrollIntoView({ block: 'center', behavior: 'smooth' })
-              tr.style.boxShadow = 'inset 0 0 0 2px rgba(32,49,112,.55)'
+              tr.style.boxShadow = dshwvThemeCss('inset 0 0 0 2px rgba(32,49,112,.55)', dshwvThemeId())
               setTimeout(function () { tr.style.boxShadow = '' }, 1400)
             }
           }, 120)
@@ -8252,7 +8548,7 @@ function bubbleDefaultSecondModules() {
   try {
     var s1 = BUBBLE_DEFAULT_ITEMS && BUBBLE_DEFAULT_ITEMS[1]
     var o0 = s1 && Array.isArray(s1.options) && s1.options[0] && s1.options[0].item
-    if (o0 && Array.isArray(o0.modules)) return JSON.parse(JSON.stringify(o0.modules))
+    if (o0 && Array.isArray(o0.modules)) return bubbleApplyThemeLines(JSON.parse(JSON.stringify(o0.modules)))
   } catch (err) {}
   return [{
       type: "random",
@@ -8856,8 +9152,195 @@ var BUBBLE_DEFAULT_ITEMS = [
     }
 ];
 
+// —— 出厂默认句池的「主题替换」——
+// 主题自带句池（xiaoke / gpt）时，把**出厂默认**那一份随机台词换成主题句池。
+// 判据：这份台词与出厂默认逐字相同 ⇒ 用户没编辑过；只要用户改过一句，就原样保留。
+// 只在「出厂默认 / 恢复默认 / 全新安装」路径上调用，用户已保存的配置永远不会被改写。
+function bubbleThemeLineSignature(lines) {
+  try {
+    var out = []
+    for (var i = 0; i < lines.length; i++) out.push(String((lines[i] && lines[i].t) || ''))
+    return out.join('\u0001')
+  } catch (err) { return '' }
+}
+var bubbleFactoryLineSig = null
+// 任一「主题自带台词」的签名集合。为什么需要它：主题之间互相切换时，泡泡里的台词已经是
+// **上一套主题**替换过的那份了 —— 若只认「出厂默认」，从 小克 切到 GPT（或切回 ds）就会
+// 认不出来、停在上一套的台词上。所以「出厂默认」与「任意主题台词」都算「用户没自己写过」。
+var bubbleThemeLineSigs = null
+function bubbleThemeLineSigSet() {
+  if (bubbleThemeLineSigs) return bubbleThemeLineSigs
+  var set = {}
+  try {
+    for (var i = 0; i < THEME_IDS.length; i++) {
+      var rows = dshwvThemeLinesFor(THEME_IDS[i])
+      if (!rows || !rows.length) continue
+      var sig = bubbleThemeLineSignature(rows)
+      if (sig) set[sig] = 1
+    }
+  } catch (err) {}
+  bubbleThemeLineSigs = set
+  return set
+}
+function bubbleIsFactoryLines(lines) {
+  try {
+    if (!Array.isArray(lines) || !lines.length) return false
+    if (bubbleFactoryLineSig === null) {
+      var ref = null
+      try {
+        var d1 = BUBBLE_DEFAULT_ITEMS && BUBBLE_DEFAULT_ITEMS[1]
+        var o1 = d1 && Array.isArray(d1.options) && d1.options[0] && d1.options[0].item
+        var m1 = o1 && Array.isArray(o1.modules) && o1.modules[0]
+        if (m1 && Array.isArray(m1.lines)) ref = m1.lines
+      } catch (err) { ref = null }
+      bubbleFactoryLineSig = ref ? bubbleThemeLineSignature(ref) : ''
+    }
+    var got = bubbleThemeLineSignature(lines)
+    if (!got) return false
+    if (bubbleFactoryLineSig && got === bubbleFactoryLineSig) return true
+    // 上一套主题的台词同样视为「没被用户改过」，允许被新主题再次替换
+    return !!bubbleThemeLineSigSet()[got]
+  } catch (err) { return false }
+}
+function bubbleApplyThemeLines(queue) {
+  try {
+    var themeLines = dshwvThemeLinesFor(dshwvThemeId())
+    if (!themeLines || !Array.isArray(queue)) return queue
+    function swap(mods) {
+      if (!Array.isArray(mods)) return
+      for (var i = 0; i < mods.length; i++) {
+        var m = mods[i]
+        if (!m || m.type !== 'random' || !Array.isArray(m.lines)) continue
+        if (!bubbleIsFactoryLines(m.lines)) continue
+        m.lines = JSON.parse(JSON.stringify(themeLines))
+      }
+    }
+    function walk(step) {
+      if (!step || typeof step !== 'object') return
+      swap(step.modules)
+      if (step.kind === 'choice' && Array.isArray(step.options)) {
+        for (var j = 0; j < step.options.length; j++) walk(step.options[j] && step.options[j].item)
+      }
+    }
+    for (var k = 0; k < queue.length; k++) walk(queue[k])
+  } catch (err) {}
+  return queue
+}
+// 单泡模块列表的主题版：**不修改入参**（入参可能是 bubbleCfg.items 里的引用，改了会把
+// 主题台词写回用户配置）。只在发现有「可替换的出厂/上套主题台词」时才复制一份再换。
+// 这是「用户已经存过泡泡配置」时台词也能跟着主题走的关键 —— 那条路径不会经过
+// bubbleParseDefaultItems()，模块直接从已保存的 items 里取。
+function bubbleThemeModules(mods) {
+  try {
+    if (!Array.isArray(mods) || !mods.length) return mods
+    var themeLines = dshwvThemeLinesFor(dshwvThemeId())
+    if (!themeLines || !themeLines.length) return mods
+    var hit = false
+    for (var i = 0; i < mods.length; i++) {
+      var m = mods[i]
+      if (m && m.type === 'random' && Array.isArray(m.lines) && bubbleIsFactoryLines(m.lines)) { hit = true; break }
+    }
+    if (!hit) return mods
+    var out = JSON.parse(JSON.stringify(mods))
+    for (var j = 0; j < out.length; j++) {
+      var m2 = out[j]
+      if (m2 && m2.type === 'random' && Array.isArray(m2.lines) && bubbleIsFactoryLines(m2.lines)) {
+        m2.lines = JSON.parse(JSON.stringify(themeLines))
+      }
+    }
+    return out
+  } catch (err) { return mods }
+}
+
+// —— 出厂默认里的 petpet 动图：**整体下线** ——
+// 那个摸摸头 GIF（bimg_petpet）挂在第 2 步的并列选项 B（权重 1）上，点泡泡时会随机冒出来。
+// 用户要求不再展示，且**只在 GPT 主题看得到**其实是因为它本身是蓝色鲸鱼、与其它主题格格不入。
+// 做法：在运行序列上把「只含这张图」的那一步整体摘掉 ——
+//   · 不删 assets 文件、不动 lib 里的内置图库（免得影响「资源管理」里已导入的其它图）；
+//   · 用户自己**另外**插入的 petpet 图（图片模块 / 随机图片）也一并过滤，因为用户明确说不要再展示；
+//   · 出厂默认字面量一个字不改，保持与上游可比对。
+var BUBBLE_RETIRED_IMG_IDS = { bimg_petpet: 1 }
+function bubbleRetiredImgMod(m) {
+  if (!m) return false
+  if (m.type === 'image' && BUBBLE_RETIRED_IMG_IDS[String(m.imgId || '')]) return true
+  if (m.type === 'randimg' && Array.isArray(m.imgs)) {
+    // 随机图片里只要还有别的图就留着，只是把这张摘掉
+    return false
+  }
+  return false
+}
+// 把模块列表里的「已下线图片」摘掉；摘完变空就返回空数组（调用方据此整步丢弃）
+function bubbleStripRetiredMods(mods) {
+  try {
+    if (!Array.isArray(mods) || !mods.length) return mods
+    var keep = []
+    for (var i = 0; i < mods.length; i++) {
+      var m = mods[i]
+      if (bubbleRetiredImgMod(m)) continue
+      // 随机图片：把这张从候选里摘掉，还有别的图就继续留着
+      if (m && m.type === 'randimg' && Array.isArray(m.imgs)) {
+        var imgs = bubbleStripRetiredImgsFromImgs(m.imgs)
+        if (!imgs.length) continue
+        if (imgs.length !== m.imgs.length) {
+          keep.push(Object.assign({}, m, { imgs: imgs }))
+          continue
+        }
+      }
+      keep.push(m)
+    }
+    return keep
+  } catch (err) { return mods }
+}
+function bubbleStripRetiredImgsFromImgs(imgs) {
+  try {
+    if (!Array.isArray(imgs)) return imgs
+    var keep = []
+    for (var i = 0; i < imgs.length; i++) {
+      var it = imgs[i]
+      if (it && BUBBLE_RETIRED_IMG_IDS[String(it.imgId || '')]) continue
+      keep.push(it)
+    }
+    return keep
+  } catch (err) { return imgs }
+}
+// 队列级过滤：把「只剩这张图」的步骤/并列选项整步丢弃。
+// 返回新数组；没有可摘的就原样返回（不改用户配置，只影响运行序列）。
+function bubbleDropRetiredSteps(queue) {
+  try {
+    if (!Array.isArray(queue) || !queue.length) return queue
+    var out = []
+    for (var i = 0; i < queue.length; i++) {
+      var step = queue[i]
+      if (!step || typeof step !== 'object') { out.push(step); continue }
+      if (step.kind === 'choice' && Array.isArray(step.options)) {
+        var opts = []
+        for (var j = 0; j < step.options.length; j++) {
+          var o = step.options[j]
+          var item = o && o.item
+          var mods = item && Array.isArray(item.modules) ? bubbleStripRetiredMods(item.modules) : null
+          // 该并列选项整泡只剩这张图 ⇒ 丢这个选项
+          if (mods && !mods.length && Array.isArray(item.modules) && item.modules.length) continue
+          if (mods && item) opts.push(Object.assign({}, o, { item: Object.assign({}, item, { modules: mods }) }))
+          else opts.push(o)
+        }
+        if (!opts.length) continue // 整步都只剩那张图 ⇒ 丢整步
+        out.push(Object.assign({}, step, { options: opts }))
+        continue
+      }
+      if (Array.isArray(step.modules)) {
+        var kept = bubbleStripRetiredMods(step.modules)
+        if (!kept.length && step.modules.length) continue // 整泡只剩那张图 ⇒ 丢整泡
+        out.push(Object.assign({}, step, { modules: kept }))
+        continue
+      }
+      out.push(step)
+    }
+    return out
+  } catch (err) { return queue }
+}
+
 function bubbleParseDefaultItems() {
-  try { return JSON.parse(JSON.stringify(BUBBLE_DEFAULT_ITEMS)) } catch (err) { return [] }
+  try { return bubbleDropRetiredSteps(bubbleApplyThemeLines(JSON.parse(JSON.stringify(BUBBLE_DEFAULT_ITEMS)))) } catch (err) { return [] }
 }
 
 // —— 默认队列 = 首次点击 + 第2次点击(全新安装无配置时的体验)
@@ -10967,7 +11450,7 @@ function pvTouchMove(e) {
     pvTouchDrag.zone = zone
     pvTouchClearHighlight()
     if (ri2 >= 0 && bars[ri2]) {
-      if (zone === 'join') bars[ri2].style.outline = '2px solid rgba(32,49,112,.55)'
+      if (zone === 'join') bars[ri2].style.outline = dshwvThemeCss('2px solid rgba(32,49,112,.55)', dshwvThemeId())
       else {
         var sh = bubbleDropShadow(zone)
         if (sh) bars[ri2].style.boxShadow = sh
@@ -11117,7 +11600,7 @@ function renderBubblePv() {
         bubblePvZone = zone
         bar.style.boxShadow = ''
         bar.style.outline = ''
-        if (zone === 'join') bar.style.outline = '2px solid rgba(32,49,112,.55)'
+        if (zone === 'join') bar.style.outline = dshwvThemeCss('2px solid rgba(32,49,112,.55)', dshwvThemeId())
         else {
           var sh = bubbleDropShadow(zone)
           if (sh) bar.style.boxShadow = sh
@@ -11295,7 +11778,7 @@ frameLibRow.className = 'dshwv-bubsec'
 // v824 曾经在这里加 `position:relative` 想让下拉"别开在屏幕外"；**v826 起不再需要**：
 //   下拉已改成**浮层**（挂 body + fixed，见 frameMenuSetOpen()）⇒ 它既不会开在屏幕外，
 //   也不会再把「自定义泡泡」卡片撑长（用户反馈：展开下拉会把整个菜单拉长）。
-frameLibRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#203170;border-top:1px solid rgba(32,49,112,.22);margin-top:8px;padding-top:8px'
+frameLibRow.style.cssText = dshwvThemeCss('display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#203170;border-top:1px solid rgba(32,49,112,.22);margin-top:8px;padding-top:8px', dshwvThemeId())
 var frameLibBtn = document.createElement('button')
 frameLibBtn.type = 'button'
 // ⚠️ 锚点标记类（dshwv-frameanchor）：浮层的"点别处就收"要豁免锚点自身，否则点它会被先收掉再被 click 重开
@@ -11620,7 +12103,7 @@ bubbleTapAdvRow.style.display = 'flex'
 bubbleTapAdvRow.style.alignItems = 'center'
 bubbleTapAdvRow.style.flexWrap = 'wrap'
 bubbleTapAdvRow.style.gap = '4px 6px'
-bubbleTapAdvRow.style.color = '#203170'
+bubbleTapAdvRow.style.color = dshwvThemeInk('#203170')
 var bubbleTapAdvChk = document.createElement('input')
 bubbleTapAdvChk.type = 'checkbox'
 bubbleTapAdvChk.className = 'dshwv-check'
@@ -11711,7 +12194,7 @@ bubbleItemCard.appendChild(bubblePalEl)
 var frameStepRow = document.createElement('div')
 frameStepRow.className = 'dshwv-bubsec'
 // v824 曾在这里加 `position:relative`；**v826 起不需要**：下拉已改成浮层（见 frameMenuSetOpen()）
-frameStepRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#203170'
+frameStepRow.style.cssText = dshwvThemeCss('display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#203170', dshwvThemeId())
 var frameStepBtn = document.createElement('button')
 frameStepBtn.type = 'button'
 // v849（用户要求）：与「自定义泡泡」里的框下拉同款 —— 文字居中、▾ 右对齐（两层结构）
@@ -12493,11 +12976,11 @@ function renderModuleEditor() {
     inp.style.flex = '1'
     inp.style.minWidth = '0'
     inp.style.boxSizing = 'border-box'
-    inp.style.border = '1px solid rgba(32,49,112,.4)'
+    inp.style.border = dshwvThemeCss('1px solid rgba(32,49,112,.4)', dshwvThemeId())
     inp.style.borderRadius = '6px'
     inp.style.padding = '3px 6px'
     inp.style.fontSize = '12px'
-    inp.style.color = '#203170'
+    inp.style.color = dshwvThemeInk('#203170')
     inp.style.background = '#fff'
     inp.value = m.tpl || ''
     function hintOf() {
@@ -14360,6 +14843,54 @@ function framePaintDefaults() {
     cap: 'round', join: 'round',
   }
 }
+// ===== 气泡框描边/底色的主题映射 =====
+// 气泡是**内联 SVG**：fill / stroke 是呈现属性，不是 CSS 属性，所以主题的 CSS 重着色
+// 碰不到它们 —— 这就是「换了主题气泡还是蓝的」的主因。
+//
+// 做法：只在**渲染时**把描边色映射成主题色，`framePaintDefaults()` 与已保存配置里的
+// 值一个字都不改 ⇒ ds 主题下逐字还原原版；切回 ds 也不会残留别的主题的描边。
+// 语义对应：描边 = 主色（与按钮底色同一档），底色 = 面板白（各主题的暖白）。
+var THEME_FRAME_LINE = {
+  ds: '',
+  xiaoke: '#d97757',   // Claude 珊瑚橙（与角色/主色一致）
+  gpt: '#7865a5',      // GPT 紫藤
+}
+var THEME_FRAME_BG = {
+  ds: '',
+  xiaoke: '#faf9f5',   // Claude 米白
+  gpt: '#fffdfd',      // GPT 暖白
+}
+function frameThemeLine(hex) {
+  try {
+    var m = THEME_FRAME_LINE[dshwvThemeId()]
+    if (!m) return hex
+    // 只有「用户没改过颜色」（= 仍是原版默认值）时才跟随主题
+    var low = String(hex || '').toLowerCase()
+    if (low !== '#203170' && low !== '#3a56a8') return hex
+    return m
+  } catch (err) { return hex }
+}
+function frameThemeBg(hex) {
+  try {
+    var m = THEME_FRAME_BG[dshwvThemeId()]
+    if (!m) return hex
+    var low = String(hex || '').toLowerCase()
+    if (low !== '#ffffff' && low !== '#fff') return hex
+    return m
+  } catch (err) { return hex }
+}
+// 经典框的兜底标记串（写死的 fill/stroke）也要跟着主题走
+function frameThemeMarkup(markup) {
+  try {
+    if (dshwvThemeId() === 'ds') return markup
+    var line = THEME_FRAME_LINE[dshwvThemeId()] || ''
+    var bg = THEME_FRAME_BG[dshwvThemeId()] || ''
+    var out = String(markup || '')
+    if (bg) out = out.replace(/fill="#FFFFFF"/g, 'fill="' + bg + '"')
+    if (line) out = out.replace(/stroke="#203170"/g, 'stroke="' + line + '"')
+    return out
+  } catch (err) { return markup }
+}
 function frameSlotDefaults(kind) {
   var base = { dx: 0, dy: 0, scale: 1, kind: 'svg', svgPreset: 'classic', svgCode: '', imgId: '', imgScale: 1, imgOpacity: 1, paint: framePaintDefaults() }
   if (kind === 'small1' || kind === 'small2') base.on = true
@@ -14547,8 +15078,8 @@ function frameShapeAttrs(paint, mode) {
   //   path    = class fill stroke stroke-width stroke-linejoin stroke-linecap d
   //   ellipse = class cx cy rx ry fill stroke stroke-width（历史里**没有** linejoin/linecap）
   var a = ''
-  a += ' fill="' + (paint.bgOn ? paint.bg : 'none') + '"'
-  a += ' stroke="' + (paint.lineOn ? paint.line : 'none') + '"'
+  a += ' fill="' + (paint.bgOn ? frameThemeBg(paint.bg) : 'none') + '"'
+  a += ' stroke="' + (paint.lineOn ? frameThemeLine(paint.line) : 'none') + '"'
   if (paint.lineOn && paint.lineW > 0) a += ' stroke-width="' + frameNumStr(paint.lineW) + '"'
   if (mode === 'path') {
     if (paint.join) a += ' stroke-linejoin="' + paint.join + '"'
@@ -14681,7 +15212,7 @@ function frameImageGeom(box, dx, dy, sc, slot) {
 //    所以外面包一层 try/catch + 常量存在性检查，任何异常都退化成 FRAME_CLASSIC_MARKUP（= 历史外观）。
 function frameSvgMarkup(frame, override, opts) {
   try {
-    if (!FRAME_CLASSIC_BIG_D || !FRAME_CLASSIC_SMALL || !FRAME_CLASSIC_SMALL.length) return FRAME_CLASSIC_MARKUP
+    if (!FRAME_CLASSIC_BIG_D || !FRAME_CLASSIC_SMALL || !FRAME_CLASSIC_SMALL.length) return frameThemeMarkup(FRAME_CLASSIC_MARKUP)
     var o = opts || {}
     var f = frame || frameBuiltin()
     var slots = f.slots || {}
@@ -14769,7 +15300,7 @@ function frameSvgMarkup(frame, override, opts) {
     return '<svg viewBox="0 0 1026 700" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'
   } catch (err) {
     try { console.warn('[dsh-whale] 泡泡框渲染失败，已退回经典形状：' + String((err && err.message) || err)) } catch (e2) {}
-    return FRAME_CLASSIC_MARKUP
+    return frameThemeMarkup(FRAME_CLASSIC_MARKUP)
   }
 }
 // v834（用户要求）：缩略图**把三个泡泡都画出来**（v821 时只画大泡泡）；viewBox 收到"所有内容"的范围，
@@ -14777,7 +15308,7 @@ function frameSvgMarkup(frame, override, opts) {
 function frameThumbMarkup(frame, override) {
   try {
     return frameSvgMarkup(frame, override).replace('viewBox="0 0 1026 700"', 'viewBox="40 10 950 690"')
-  } catch (err) { return FRAME_CLASSIC_MARKUP }
+  } catch (err) { return frameThemeMarkup(FRAME_CLASSIC_MARKUP) }
 }
 var framePresetWarned = {}
 function framePresetWarnOnce(preset) {
@@ -14877,7 +15408,13 @@ function applyBubbleTextFrame(frame) {
 // 为什么要缓存签名：连续几项都用同一个框时（绝大多数情况）不必反复重建 innerHTML。
 var frameAppliedSig = null
 function frameSigOf(frame, override) {
-  try { return JSON.stringify([frame || null, override || null]) } catch (err) { return String(Date.now()) }
+  // ⚠️ 主题必须进签名：气泡框的描边/底色是**渲染时**按主题映射的（frameShapeAttrs），
+  //    框对象本身不会因为换主题而变化 ⇒ 只按 [frame, override] 算签名的话，换主题时
+  //    签名不变、`applyBubbleFrameFor` 直接短路返回，SVG 就永远不会按新主题重画。
+  //    把当前主题 id 并进签名，任何重画路径都会自然感知主题变化（比只靠显式 invalidate 更稳）。
+  try {
+    return JSON.stringify([frame || null, override || null, dshwvThemeId()])
+  } catch (err) { return String(Date.now()) }
 }
 function applyBubbleFrameFor(x) {
   try {
@@ -15007,7 +15544,7 @@ function frameEditSelectionDraw() {
       r.setAttribute('height', String(frameR2(Math.max(1, box.h + pad * 2))))
       r.setAttribute('rx', '6')
       r.setAttribute('fill', 'none')
-      r.setAttribute('stroke', '#3a56a8')
+      r.setAttribute('stroke', dshwvThemeInk('#3a56a8'))
       r.setAttribute('stroke-width', '3')
       r.setAttribute('stroke-dasharray', '10 8')
       r.setAttribute('pointer-events', 'none')
@@ -15102,8 +15639,8 @@ function frameEditSafeDraw() {
     vis.setAttribute('y', String(frameR2(s.y)))
     vis.setAttribute('width', String(frameR2(s.w)))
     vis.setAttribute('height', String(frameR2(s.h)))
-    vis.setAttribute('fill', 'rgba(58,86,168,.10)')
-    vis.setAttribute('stroke', '#3a56a8')
+    vis.setAttribute('fill', dshwvThemeCss('rgba(58,86,168,.10)', dshwvThemeId()))
+    vis.setAttribute('stroke', dshwvThemeInk('#3a56a8'))
     vis.setAttribute('stroke-width', '3')
     vis.setAttribute('stroke-dasharray', '16 8')
     // v829：内容限制范围优先拖动时，视觉矩形自己接指针（否则它的内部点不到）
@@ -15136,7 +15673,7 @@ function frameEditSafeDraw() {
       h.setAttribute('height', String(HS))
       h.setAttribute('rx', '4')
       h.setAttribute('fill', '#ffffff')
-      h.setAttribute('stroke', '#3a56a8')
+      h.setAttribute('stroke', dshwvThemeInk('#3a56a8'))
       h.setAttribute('stroke-width', '3')
       h.setAttribute('pointer-events', 'auto')
       g.appendChild(h)
@@ -16411,7 +16948,7 @@ function frameEditAttrsBuild() {
     var imgChip = document.createElement('button')
     imgChip.type = 'button'
     imgChip.className = 'dshwv-fechip' + (curMode === 'image' ? ' dshwv-fechip-on' : '')
-    imgChip.style.cssText = 'flex:1 1 0;min-width:0;border:0;border-left:1px solid rgba(32,49,112,.4);border-radius:0;' +
+    imgChip.style.cssText = dshwvThemeCss('flex:1 1 0;min-width:0;border:0;border-left:1px solid rgba(32,49,112,.4);border-radius:0;', dshwvThemeId()) +
       'padding:5px 0;text-align:center;font-size:12px;background:' + (curMode === 'image' ? '#203170' : '#fff') +
       ';color:' + (curMode === 'image' ? '#fff' : '#203170')
     imgChip.textContent = '图片导入'
@@ -16996,7 +17533,7 @@ try {
   frameEditNameRow.className = 'dshwv-fename'
   // v854：去掉「框名」两个字、这一行**居中**、输入框**短一点**。
   // v856（用户要求）：那条分割线挪到名称栏**下面** ⇒ 顺序 = 预览 → 名字 → 分割线 → 内容显示范围与位移。
-  frameEditNameRow.style.cssText = 'justify-content:center;border-bottom:1px solid rgba(32,49,112,.12);margin:6px 0 0;padding-bottom:6px'
+  frameEditNameRow.style.cssText = dshwvThemeCss('justify-content:center;border-bottom:1px solid rgba(32,49,112,.12);margin:6px 0 0;padding-bottom:6px', dshwvThemeId())
   frameEditNameInp = document.createElement('input')
   frameEditNameInp.type = 'text'
   frameEditNameInp.className = 'dshwv-feinp'
@@ -17074,7 +17611,7 @@ function applyBubbleCfgSeq() {
           var co = it.options[ci] || {}
           var cit = co.item || {}
           var citem = null
-          if (cit.kind === 'custom' && Array.isArray(cit.modules)) citem = { kind: 'custom', modules: cit.modules }
+          if (cit.kind === 'custom' && Array.isArray(cit.modules)) citem = { kind: 'custom', modules: bubbleThemeModules(cit.modules) }
           else if (cit.kind === 'random') citem = { kind: 'random' }
           else citem = { kind: 'normal' }
           // 并列两侧各自带框：item 上的优先，其次 option 上的
@@ -17091,11 +17628,11 @@ function applyBubbleCfgSeq() {
         }
         if (opts.length) { seq.push(Object.assign({ kind: 'choice', options: opts }, itFrame)); continue }
       }
-      if (it && it.kind === 'custom' && Array.isArray(it.modules)) seq.push(Object.assign({ kind: 'custom', modules: it.modules }, itFrame))
+      if (it && it.kind === 'custom' && Array.isArray(it.modules)) seq.push(Object.assign({ kind: 'custom', modules: bubbleThemeModules(it.modules) }, itFrame))
       else if (it && it.kind === 'random') seq.push(Object.assign({ kind: 'random' }, itFrame))
       else seq.push(Object.assign({ kind: 'normal' }, itFrame))
     }
-    if (seq.length) bubbleSeq = seq
+    if (seq.length) bubbleSeq = bubbleDropRetiredSteps(seq)
   } catch (err) {}
 }
 function loadBubbleCfg() {
@@ -17863,7 +18400,8 @@ function bubbleContentTokenMap(m) {
     map['expense_ds'] = v
   } else if (m.type === 'session') {
     // v768：对话名模块 —— {session} = 当前对话标题（按模块的「保留长度」截断）
-    map['session'] = bubbleSessionText(m)
+    // themeLabel=true（出厂默认等待提示）时显示主题角色名，而不是 DSH 内部会话标题。
+    map['session'] = bubbleSessionText(m, m.themeLabel === true)
   } else if (bubbleIsPeakCount(m)) {
     v = bubbleCountdownText()
     map['countdown'] = v
@@ -18172,7 +18710,7 @@ function bubbleCountdownApplyStyle(el, mod, peak) {
     }
     el.style.color = ''
     if (rgb) {
-      var scheme = rgb === true ? 'macaron' : String(rgb || 'macaron')
+      var scheme = bubbleThemeScheme(rgb === true ? 'macaron' : String(rgb || 'macaron'))
       el.classList.add('dshwv-rgb')
       if (bubbleRgbSchemeOk(scheme)) el.classList.add('dshwv-rgb-' + scheme)
     } else if (col) {
@@ -18243,6 +18781,50 @@ function bubbleRgbSchemeOk(s) {
     s === 'lava' || s === 'galaxy' || s === 'ink' || s === 'indigo' ||
     s === 'blaze' || s === 'amber'
 }
+// ===== 跑马灯配色的「主题协调」=====
+// 气泡文字常配流光（如 indigo 靛蓝夜曲）。主题切换后如果这层渐变还是靛蓝，气泡就仍然是蓝的
+// —— 这正是「气泡没跟着换色」的另一半原因（CSS 重着色碰不到渐变，它是写死的 rgb() 三元组）。
+//
+// 设计约束：**不新增配色**，只在原有 16 套里按色相挑最贴合本主题的那一套。
+//   · 中性偏冷的靛蓝/深海/银河 → 换成与主题同色系的现成方案
+//   · 暖色系（落日/香槟/酒红/岩浆/火红/警示橙）与绿系（翠青/森林/薄荷）→ 本身已协调，不动
+//   · 用户在 ds 主题下的选择一律不动（ds = 原版，必须逐字不变）
+//
+// 映射依据（各主题的主色相）：
+//   xiaoke = Claude 珊瑚橙 #d97757（暖橙红，H≈14°）
+//   gpt    = 紫藤 #7865a5（紫，H≈262°）
+var THEME_SCHEME_MAP = {
+  xiaoke: {
+    indigo: 'sunset',    // 靛蓝 → 落日熔金：暖橙红，与珊瑚主色一致
+    deepsea: 'sunset',   // 深海蓝调 → 同上（冷蓝与暖橙最不相容）
+    galaxy: 'champagne', // 银河星紫 → 香槟鎏金：暖金，收在暖色系内
+    aurora: 'champagne', // 极光幻彩 → 同上（极光是冷色，暖主题里最扎眼）
+    lavender: 'sunset',  // 薰衣草（偏紫）→ 落日熔金：紫与珊瑚不同调
+    mint: 'champagne',   // 薄荷汽水 → 香槟鎏金：薄荷偏冷，换暖金
+  },
+  gpt: {
+    indigo: 'galaxy',    // 靛蓝 → 银河星紫：同为紫系，最贴近紫藤主色
+    deepsea: 'galaxy',   // 深海蓝调 → 同上
+    sunset: 'lavender',  // 落日熔金（暖橙）→ 薰衣草梦境：紫主题里暖橙最跳
+    champagne: 'lavender', // 香槟鎏金 → 同上
+    lava: 'galaxy',      // 岩浆熔岩 → 银河星紫
+    amber: 'galaxy',     // 警示橙黄 → 银河星紫
+    forest: 'mint',      // 森林秘语 → 薄荷汽水：更清透，与紫藤更搭
+  },
+}
+// 把「当前主题不适合的」流光方案换成同色系的现成方案。
+// 返回原值语义：ds 主题或无需替换时原样返回（保证原版行为逐字不变）。
+function bubbleThemeScheme(scheme) {
+  try {
+    var t = dshwvThemeId()
+    if (t === 'ds') return scheme
+    var raw = scheme === true ? 'macaron' : String(scheme || '')
+    if (!raw) return scheme
+    var map = THEME_SCHEME_MAP[t]
+    if (!map) return scheme
+    return map[raw] || scheme
+  } catch (err) { return scheme }
+}
 function bubblePeakRowClearClass(el, prefix) {
   try {
     var cls = Array.prototype.slice.call(el.classList || [])
@@ -18276,14 +18858,14 @@ function bubblePeakRowApply(x, peak) {
     bubblePeakRowClearClass(x.gradEl, 'dshwv-rgb')
     x.row.style.color = ''
     if (marquee) {
-      var scheme = marquee === true ? 'macaron' : String(marquee || 'macaron')
+      var scheme = bubbleThemeScheme(marquee === true ? 'macaron' : String(marquee || 'macaron'))
       x.gradEl.classList.add('dshwv-rgb')
       if (bubbleRgbSchemeOk(scheme)) x.gradEl.classList.add('dshwv-rgb-' + scheme)
       x.gradEl.style.animationDuration = bubbleMarqueeDur()
     } else {
       var pcol = peak ? String(m.peakColor || '') : String(m.offColor || '')
-      if (pcol) x.row.style.color = pcol
-      else if (m.color) x.row.style.color = String(m.color)
+      if (pcol) x.row.style.color = dshwvThemeBubbleColor(pcol)
+      else if (m.color) x.row.style.color = dshwvThemeBubbleColor(String(m.color))
     }
   } catch (err) {}
 }
@@ -18304,7 +18886,8 @@ function bubbleRowContentOf(mod) {
   }
   if (mod.type === 'session') {
     // v768：对话名模块（自动内容 = 截断后的对话名；留空 tpl 时直接用自动内容）
-    return { txt: bubbleContentText(mod, bubbleSessionText(mod)), line: null }
+    // themeLabel=true（出厂默认等待提示）时显示主题角色名，而不是 DSH 内部会话标题。
+    return { txt: bubbleContentText(mod, bubbleSessionText(mod, mod.themeLabel === true)), line: null }
   }
   if (mod.type === 'quota') {
     var qi = apiQuotaInfo(mod.modelId)
@@ -18479,8 +19062,9 @@ function bubbleRowsTo(parentEl, mods) {
     }
     function applyTextGradient(target, g) {
       // 跑马灯渐变:true 兼容旧数据=马卡龙;支持 macaron/candy/rouge/bamboo…
+      // 主题协调：冷色系方案在暖/紫主题里换成同色系的现成方案（ds 主题原样返回）
       target.classList.add('dshwv-rgb')
-      var scheme = g === true ? 'macaron' : String(g || 'macaron')
+      var scheme = bubbleThemeScheme(g === true ? 'macaron' : String(g || 'macaron'))
       if (bubbleRgbSchemeOk(scheme)) target.classList.add('dshwv-rgb-' + scheme)
     }
     if (marquee) {
@@ -18491,10 +19075,10 @@ function bubbleRowsTo(parentEl, mods) {
       mt.style.animationDuration = bubbleMarqueeDur()
     } else if (m.type === 'peak' || m.type === 'nextpeak') {
       var pcol = curPeak ? (m.peakColor || '') : (m.offColor || '')
-      if (pcol) row.style.color = pcol
-      else if (fColor) row.style.color = fColor
+      if (pcol) row.style.color = dshwvThemeBubbleColor(pcol)
+      else if (fColor) row.style.color = dshwvThemeBubbleColor(fColor)
     } else if (fColor) {
-      row.style.color = fColor
+      row.style.color = dshwvThemeBubbleColor(fColor)
     }
     // 底色层:画在 row 上(纯色直接 background;跑马灯用 bgrgb 渐变类),位于文字下方
     if (needBg) {
@@ -18503,7 +19087,7 @@ function bubbleRowsTo(parentEl, mods) {
         if (bubbleRgbSchemeOk(effBgRgb) || effBgRgb === 'macaron') row.classList.add('dshwv-bgrgb-' + effBgRgb)
         row.style.animationDuration = bubbleMarqueeDur()
       } else if (effBg) {
-        row.style.background = effBg
+        row.style.background = dshwvThemeBubbleColor(effBg)
       }
     }
     return { el: row, tx: tx, fSize: fSize, mod: m, peak: (m.type === 'peak' || m.type === 'nextpeak'), bg: needBg, curPeak: curPeak }
@@ -19447,10 +20031,10 @@ function dshwvToast(msg, kind, ms) {
     dshwvToastEl.style.padding = isOk ? '7px 14px' : '10px 14px'
     dshwvToastEl.style.borderRadius = '10px'
     dshwvToastEl.style.fontSize = isOk ? '12px' : '13px'
-    dshwvToastEl.style.background = isOk ? '#fff' : '#8a1f1f'
-    dshwvToastEl.style.color = isOk ? '#203170' : '#fff'
-    dshwvToastEl.style.border = isOk ? '1px solid rgba(32,49,112,.35)' : 'none'
-    dshwvToastEl.style.boxShadow = isOk ? '0 8px 22px rgba(15,25,60,.18)' : '0 6px 20px rgba(0,0,0,.28)'
+    dshwvToastEl.style.background = isOk ? dshwvThemeInk('#fff') : dshwvThemeInk('#8a1f1f')
+    dshwvToastEl.style.color = isOk ? dshwvThemeInk('#203170') : '#fff'
+    dshwvToastEl.style.border = isOk ? dshwvThemeCss('1px solid rgba(32,49,112,.35)', dshwvThemeId()) : 'none'
+    dshwvToastEl.style.boxShadow = isOk ? dshwvThemeCss('0 8px 22px rgba(15,25,60,.18)', dshwvThemeId()) : '0 6px 20px rgba(0,0,0,.28)'
     dshwvToastEl.style.fontWeight = isOk ? '600' : ''
     dshwvToastEl.innerHTML = msg
     if (dshwvToastTimer) clearTimeout(dshwvToastTimer)
@@ -19478,7 +20062,7 @@ function configPayload() {
   //   宿主白名单、读侧合并、客户端回填都做了，唯独这里没发 ⇒ 宿主 pickB 走"沿用旧值(true)" ⇒ 永远存不住。
   //   与 v863 的 subagent.mute 是同一类"半截活"：新键必须走完 **四件套**
   //   ① 客户端 PUT 载荷 → ② 宿主写侧白名单 → ③ 宿主读侧合并 → ④ 客户端回填。
-  return JSON.stringify({ scale: state.scale, sound: soundOn, pressOn: pressOn !== false, vol: soundVol, soundSet: soundSet, usageMode: usageMode, peakMode: peakMode, bubbleOn: bubbleOn, turnCostOn: turnCostOn, turnCostCloseMs: turnCostCloseMs, scrollGapOn: scrollGapOn, scrollGapPx: scrollGapPx, menuBtnHide: menuBtnHide, codexStatsOn: codexStatsOn })
+  return JSON.stringify({ scale: state.scale, sound: soundOn, pressOn: pressOn !== false, vol: soundVol, soundSet: soundSet, usageMode: usageMode, peakMode: peakMode, bubbleOn: bubbleOn, turnCostOn: turnCostOn, turnCostCloseMs: turnCostCloseMs, scrollGapOn: scrollGapOn, scrollGapPx: scrollGapPx, menuBtnHide: menuBtnHide, codexStatsOn: codexStatsOn, theme: dshwvThemeId() })
 }
 // 真正的 PUT：读响应 → 失败（网络异常 / HTTP!=200 / {ok:false}）静默重试一次 → 仍失败才提示
 function configPut(payload, retried) {
@@ -20064,7 +20648,7 @@ function positionMenu() {
 
 // —— 自定义角色：列表 / 选择 / 置顶 / 删除 / 导入裁剪 ——
 var ROLE_URL = '/dsh-whale/roles.json'
-var currentRole = { id: 'default', name: '小鲸鱼', url: IMG_URL }
+var currentRole = { id: 'default', name: '大肥鱼', url: IMG_URL }
 var roleList = []
 function loadRoles() {
   try {
@@ -20087,7 +20671,7 @@ function loadRoles() {
           else renderRolePanel()
         } else if (saved && saved !== 'default') {
           // 保存的角色已被删除：回退默认鲸鱼娘
-          applyRole('default', '小鲸鱼', IMG_URL)
+          applyRole('default', '大肥鱼', IMG_URL)
         }
         // 若 saved 为空或为 default：保持当前（initRoleUrl 已是 IMG_URL）
       })
@@ -20185,6 +20769,11 @@ function applyRole(id, name, url) {
   currentRole = { id: id, name: name, url: url }
   img.src = url
   setRoleBtnText(name)
+  // 「用户自己选的角色」单独备份一份：主题切到小克/GPT 时 localStorage 里的 dshw-role 会被
+  // 主题角色覆盖，切回 ds 时要能还原用户原来的选择。
+  try {
+    if (String(id).indexOf('theme_') !== 0 && id !== 'default') localStorage.setItem('dshw-role-backup', String(id))
+  } catch (err) {}
   try { localStorage.setItem('dshw-role', id) } catch (err) {}
   hitReady = false
   hitFailed = false
@@ -20195,6 +20784,75 @@ function applyRole(id, name, url) {
 function roleUrl(id) {
   if (id === 'default') return IMG_URL
   return '/dsh-whale/role-image.png?id=' + encodeURIComponent(id)
+}
+// ===== 主题运行时（实现放在这里：applyRole / bubbleRowsTo / applyBubbleCfgSeq 都已就绪）=====
+// 换角色图：主题自带立绘时用主题图；ds 主题回到用户自己选的角色（默认大肥鱼）。
+dshwvApplyRole = function (id) {
+  try {
+    var t = dshwvThemeNormalize(id)
+    var themeImg = dshwvThemeRoleFile(t)
+    if (themeImg) {
+      applyRole('theme_' + t, dshwvThemeRoleName(t), themeImg)
+      return
+    }
+    // ds：尊重用户此前选的角色；没有/已失效就回默认大肥鱼
+    var savedId = ''
+    try {
+      savedId = localStorage.getItem('dshw-role-backup') || 'default'
+    } catch (err) { savedId = 'default' }
+    if (!savedId || savedId === 'default' || savedId.indexOf('theme_') === 0) {
+      applyRole('default', '大肥鱼', IMG_URL)
+      return
+    }
+    var found = null
+    try {
+      for (var i = 0; i < roleList.length; i++) if (roleList[i] && roleList[i].id === savedId) { found = roleList[i]; break }
+    } catch (err) { found = null }
+    if (found && found.url) applyRole(found.id, found.name, found.url)
+    else applyRole('default', '大肥鱼', IMG_URL)
+  } catch (err) {}
+}
+dshwvApplyTheme = function (id, opts) {
+  var t = dshwvThemeNormalize(id)
+  dshwvThemeCache = t
+  try { localStorage.setItem(THEME_STORAGE_KEY, t) } catch (err) {}
+  // ① 样式表：按主题重算（ds 主题 = 原文，逐字不变）
+  try { if (styleEl) styleEl.textContent = dshwvThemeCss(css, t) } catch (err) {}
+  // ② 角色：主题有自己的立绘就换过去
+  try { if (!opts || opts.role !== false) dshwvApplyRole(t) } catch (err) {}
+  // ③ 气泡框：**必须先作废签名缓存再重画**。
+  //    applyBubbleFrameFor() 里有 `if (sig === frameAppliedSig && 已有 svg) return true` 的短路，
+  //    框对象本身没变（换主题不改框配置）⇒ 签名不变 ⇒ 直接 return，SVG 永不重绘。
+  //    这就是「泡泡框不随主题变色」的真正原因：颜色是在 frameShapeAttrs() 渲染时映射的，
+  //    不重画就等于没换。所以这里显式 frameInvalidateApplied() 再按当前框重画一次。
+  try {
+    frameInvalidateApplied()
+    if (bubbleLiveMods && typeof frameAppliedId !== 'undefined') {
+      applyBubbleFrameFor({ frameId: frameAppliedId, frameOverride: frameAppliedOverride })
+    } else {
+      applyDefaultFrame()
+    }
+  } catch (err) {}
+  // ④ 台词：**必须重建运行序列**。原来的实现只重画了 bubbleLiveMods（旧模块的浅拷贝），
+  //    那里面装的还是上一套主题的 lines，所以换主题后台词纹丝不动 —— 这就是用户报的
+  //    「话语在切换主题后未生效」。这里按当前主题重新解析一遍序列，顺带刷新正在显示的泡泡。
+  try {
+    if (typeof applyBubbleCfgSeq === 'function') applyBubbleCfgSeq()
+  } catch (err) {}
+  try {
+    if (typeof bubbleShown !== 'undefined' && bubbleShown && bubbleLiveMods && textBox) {
+      // 把当前这一步的模块按新主题重算（bubbleLiveMods 是旧引用，不能直接复用）
+      bubbleLiveMods = bubbleThemeModules(bubbleLiveMods)
+      bubbleRowsTo(textBox, bubbleLiveMods)
+    }
+  } catch (err) {}
+  // ⑤ 菜单里的下拉显示同步
+  try {
+    if (dshwvThemeSel && dshwvThemeSel.value !== t) {
+      dshwvThemeSel.value = t
+      if (dshwvThemeDrop) dshwvThemeDrop.sync()
+    }
+  } catch (err) {}
 }
 function toggleRolePanel() {
   if (rolePanel.classList.contains('dshwv-rolelist-open')) { closeRolePanel(); return }
@@ -20319,7 +20977,7 @@ function deleteRole(id) {
           if (d && d.ok && Array.isArray(d.roles)) {
             roleList = d.roles
             renderRolePanel()
-            if (currentRole.id === id) applyRole('default', '小鲸鱼', IMG_URL)
+            if (currentRole.id === id) applyRole('default', '大肥鱼', IMG_URL)
           }
         })
         .catch(function () {})
@@ -21191,7 +21849,7 @@ function drawAudioCrop(skipSync) {
     var viewStart = audioCropOffset // 视口起点（0..1）
     var viewSpan = 1 / audioCropZoom // 视口宽度（比例）
     // 波形：逐像素采样视口内的最大振幅（用 min/max 更准确）
-    ctx.strokeStyle = '#9fb0d9'
+    ctx.strokeStyle = dshwvThemeInk('#9fb0d9')
     ctx.lineWidth = 1
     ctx.beginPath()
     for (var x = 0; x < W; x++) {
@@ -21218,14 +21876,14 @@ function drawAudioCrop(skipSync) {
     var drawX0 = Math.max(0, vx0)
     var drawX1 = Math.min(W, vx1)
     if (drawX1 > drawX0) {
-      ctx.fillStyle = 'rgba(32,49,112,.25)'
+      ctx.fillStyle = dshwvThemeCss('rgba(32,49,112,.25)', dshwvThemeId())
       ctx.fillRect(drawX0, 0, drawX1 - drawX0, H)
-      ctx.strokeStyle = '#203170'
+      ctx.strokeStyle = dshwvThemeInk('#203170')
       ctx.lineWidth = 2
       ctx.strokeRect(drawX0 + 0.5, 0.5, drawX1 - drawX0, H - 1)
     }
     // 视口边缘指示
-    ctx.strokeStyle = 'rgba(32,49,112,.3)'
+    ctx.strokeStyle = dshwvThemeCss('rgba(32,49,112,.3)', dshwvThemeId())
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.moveTo(0, H - 1); ctx.lineTo(W, H - 1)
@@ -21520,11 +22178,11 @@ function confirmAudioCrop() {
     if (!fragName) {
       // 空名提醒:红框 + 聚焦,不执行保存
       try {
-        audioCropName.style.borderColor = '#e0433f'
-        audioCropName.style.boxShadow = '0 0 0 2px rgba(224,67,63,.25)'
+        audioCropName.style.borderColor = dshwvThemeInk('#e0433f')
+        audioCropName.style.boxShadow = dshwvThemeCss('0 0 0 2px rgba(224,67,63,.25)', dshwvThemeId())
         audioCropName.focus()
         setTimeout(function () {
-          audioCropName.style.borderColor = 'rgba(32,49,112,.4)'
+          audioCropName.style.borderColor = dshwvThemeCss('rgba(32,49,112,.4)', dshwvThemeId())
           audioCropName.style.boxShadow = 'none'
         }, 1200)
       } catch (err) {}
@@ -22257,6 +22915,11 @@ function sizeCfgApply(d) {
       codexStatsOn = d.codexStatsOn
       if (codexStatsToggle) codexStatsToggle.checked = codexStatsOn
     }
+    // 主题：宿主是跨设备的真来源。首次应用时若与 localStorage 缓存不同，按宿主来（不弹提示）。
+    try {
+      var cfgTheme = dshwvThemeFromConfig(d)
+      if (cfgTheme && cfgTheme !== dshwvThemeId()) dshwvApplyTheme(cfgTheme, { silent: true, role: false })
+    } catch (err) {}
     // 无论服务端带没带这个键都要应用一次：触屏上 ☰ 需要常显（issue #91 缺陷2），
     // 而旧写法只在键存在时才调用，空配置下按钮永远是透明的。
     applyMenuBtnHideUI()
