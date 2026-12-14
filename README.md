@@ -33,6 +33,15 @@
 ![同一块泡泡，三种配色与台词](docs/themes-bubbles.png)
 
 <details>
+<summary>想先看角色立绘？三张原图</summary>
+
+| 大肥鱼 `ds` | 小克 `xiaoke` | 小龙娘 `gpt` |
+|---|---|---|
+| <img src="assets/DSniang1.png" width="200" alt="大肥鱼"> | <img src="assets/xiaoke1.png" width="200" alt="小克"> | <img src="assets/gpt-chibi.png" width="200" alt="小龙娘"> |
+
+</details>
+
+<details>
 <summary>原版（<code>ds</code>）长什么样 —— 原仓库海报，本版原样保留</summary>
 
 ![原版海报](assets/DSH2.png)
