@@ -2,6 +2,7 @@
 
 **DSH 右下角的记账小挂件 · 三主题版 · 可读中转站**
 
+[![Release](https://img.shields.io/github/v/release/qingcheng6/dsh-whale-widget-sta1n?color=203170&label=release)](https://github.com/qingcheng6/dsh-whale-widget-sta1n/releases)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![DSH](https://img.shields.io/badge/DSH-plugin-203170)
 ![主题](https://img.shields.io/badge/%E4%B8%BB%E9%A2%98-3%20%E5%A5%97-d97757)
@@ -63,6 +64,9 @@ dsh plugin --profile web add github:qingcheng6/dsh-whale-widget-sta1n
 
 装完重启 `dsh web`（桌面客户端则完全退出再打开），然后刷新页面。
 
+不想联网拉仓库的话，[Releases](https://github.com/qingcheng6/dsh-whale-widget-sta1n/releases)
+里有打好的 zip（`dsh-whale-widget-sta1n-v*.zip`），解开后按下面「从本地目录」装。
+
 <details>
 <summary>其它安装方式 / 桌面客户端</summary>
 
@@ -108,7 +112,8 @@ dsh plugin --profile web remove dsh-whale-widget
   所以闲时估算偏高约一倍；按次计费的模型（名字带 `[次]`）与 token 估算有出入。
   **余额与今日已用以余额差为准，是准的。**
 - **更新检查已停用**：本包没发布到 npm，原版逻辑会比对 npm 上的 `dsh-whale-widget` 并一直提示
-  「可升级到 0.4.2」—— 一升级就把适配覆盖了。本版直接返回「无更新」，新版本请向分发者索取。
+  「可升级到 0.4.2」—— 一升级就把适配覆盖了。本版直接返回「无更新」。新版本请到
+  [Releases](https://github.com/qingcheng6/dsh-whale-widget-sta1n/releases) 取，或重新执行一次安装命令。
 
 ## 主题怎么实现的（给改代码的人）
 
