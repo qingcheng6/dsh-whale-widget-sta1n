@@ -12,6 +12,30 @@
 
 新增一套运行时换肤，**没有改上游任何色值字面量**，因此仍可继续同步上游。
 
+#### 角色名统一（0.4.3-sta1n.2）
+
+三套主题的正式角色名固定为 **大肥鱼**（`ds`）、**小克**（`xiaoke`）、**小龙娘**（`gpt`），
+菜单与文档里不再出现「DeepSeek 鲸鱼 / 小克（Claude）/ GPT 小龙女」这些旧称：
+
+| 位置 | 改动 |
+|---|---|
+| `lib/theme.mjs` | `THEME_PALETTES[*].label`、`THEME_COPY[*].roleName` / `menuLabel`、`THEME_ART.gpt.name` 全部改成上面三个名字 |
+| `assets/whale-widget.js` | `THEME_LABELS` / `THEME_ROLE_NAMES` 同步；`roleBtnLabel`、`currentRole` 与所有 ds 回退路径的角色名由「小鲸鱼」改为「大肥鱼」 |
+| `lib/index.js` | 默认角色播种名改为「大肥鱼」 |
+| 文案 | README / PROVENANCE / `docs/主题说明.md` / `package.json` 描述同步 |
+
+**保留不动**：产品名「小鲸鱼挂件 / 小鲸鱼记账 / 小鲸鱼记账」属于上游品牌，不随主题改名。
+
+#### 等待提示不再重复称呼（0.4.3-sta1n.2）
+
+出厂默认的等待提示从「`正在等待老大回答`」改为「`[ 角色名 ]` + `正在等待回答`」：
+
+- 第一行是对话名模块，带 `themeLabel: true` 标记 —— 显示的**不是** DSH 内部会话标题，而是
+  当前主题的角色名（`bubbleSessionLabel(max, themeLabel)` → `dshwvThemeRoleName()`）；
+- 第二行只说「正在等待回答 / 正在等待授权」，不再出现「老大」这类称呼；
+- 普通自定义「对话名」模块不带该标记，仍然显示真实会话标题，行为不变；
+- 宿主 `waitDefaultLines()` 与前端 `usageWaitDefaultLines()` 必须逐字段一致（有跨端一致性探针）。
+
 | 文件 | 改动 |
 |---|---|
 | `lib/theme.mjs` | **新增**。三套调色板、三套出厂台词、CSS 调色板映射器（`themeCss`）、内联色映射（`themeInline`）、主题角色表。是「换肤」的唯一事实来源 |

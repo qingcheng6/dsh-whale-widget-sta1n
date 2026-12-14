@@ -1,6 +1,6 @@
 {
   "name": "dsh-whale-widget-sta1n",
-  "version": "0.4.3-sta1n.1",
+  "version": "0.4.3-sta1n.2",
   "description": "小鲸鱼余额挂件（STA1N 中转站适配版）：在 MeteorNOX 的 dsh-whale-widget 0.4.2 基础上，增加自定义货币符号显示（如 🍪）、emoji 不参与流光染色、每轮消耗与余额单位统一，以及**三套可切换主题**（大肥鱼 靛蓝 / 小克 暖橙 / 小龙娘 紫藤）。余额按中转站 New API 计费接口读取。",
   "keywords": [
     "dsh",
