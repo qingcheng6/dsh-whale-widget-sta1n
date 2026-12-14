@@ -77,7 +77,7 @@ Gemini 立绘。改动只在**标识、配色、立绘、台词**四处，换肤
 `if (sig === frameAppliedSig && 已有 svg) return true`，而 `frameSigOf()` 原本只算 `[frame, override]`。
 **换主题不改变框对象** ⇒ 签名不变 ⇒ 直接 return ⇒ SVG 永不重绘 ⇒ 映射逻辑根本没机会执行。
 修法两处：`frameSigOf()` 把主题 id 并进签名；`dshwvApplyTheme()` 里显式 `frameInvalidateApplied()`
-再重画一次。回归用例：`regress_frame_repaint.mjs`（修复前会明确失败：三套主题描边全是 `#203170`）。
+再重画一次。回归用例：`regress_frame_repaint.mjs`（修复前会明确失败：所有主题描边全是 `#203170`）。
 
 主题怎么用、实现细节与自测命令见 **[`docs/主题说明.md`](主题说明.md)**。
 
@@ -143,7 +143,7 @@ Gemini 立绘。改动只在**标识、配色、立绘、台词**四处，换肤
 - 0.4.3 起自带四张主题立绘：`DSniang1.png` / `xiaoke1.png` / `gemini-chibi.png` 为维护者用 AI 工具生成；
   `gpt-chibi.png`（小龙娘）沿用上游 [Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion)
   的授权。均按「原样提供、不商用、不再许可」随插件分发，详见 `PROVENANCE.md` 第二之二节。
-- 只在 `docs/` 下新增两张**自绘的说明图**（`cover-themes.png` 三主题封面、`themes-bubbles.png`
+- 只在 `docs/` 下新增两张**自绘的说明图**（`cover-themes.png` 四主题封面、`themes-bubbles.png`
   泡泡对比），由现有素材排版合成，不属于插件运行时素材，也不参与打包到 `assets/`。它们按 MIT 随文档分发。
 
 ## 文档结构（0.4.3-sta1n.2 之后）
