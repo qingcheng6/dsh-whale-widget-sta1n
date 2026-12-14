@@ -1,0 +1,413 @@
+﻿diff --git a/orig/assets/whale-widget.js b/mod/assets/whale-widget.js
+index 8606759..2785759 100644
+--- a/orig/assets/whale-widget.js
++++ b/mod/assets/whale-widget.js
+@@ -1088,6 +1088,17 @@ var css = [
+   '.dshwv-bubchip-cur{outline:2px solid rgba(32,49,112,.55)}',
+   '.dshwv-sidebar{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}',
+   '.dshwv-trow{display:block;text-align:center;line-height:1.2;white-space:nowrap;margin:calc(var(--dshw-u) * 5) auto;text-shadow:0 1px 2px rgba(255,255,255,.6)}',
++  // 🍪 前导符号层：必须**完全脱离**父级的「透明文字 + 渐变裁剪」，否则彩色 emoji
++  // 会被裁成单色剪影（实测表现为「蓝色一坨」）。这里逐项复位，并按原生 emoji 渲染。
++  '.dshwv-leadsym{background:none !important;background-image:none !important;-webkit-background-clip:border-box !important;background-clip:border-box !important;' +
++  '-webkit-text-fill-color:initial !important;color:initial !important;text-shadow:none !important;' +
++  'animation:none !important;filter:none !important;mix-blend-mode:normal !important;' +
++  'font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif !important;' +
++  // 尺寸与紧排：emoji 字形按 1em 渲染会明显高于同字号数字，且自带侧边空隙。
++  // 缩到 0.86em 与数字字高对齐；负边距吃掉字形自带的空隙，使「🍪5040.85」紧贴。
++  'font-size:.86em !important;line-height:1 !important;vertical-align:baseline !important;' +
++  'margin:0 -.16em 0 0 !important;padding:0 !important;display:inline-block !important;' +
++  'letter-spacing:0 !important;word-spacing:0 !important}',
+   '@keyframes dshwvRainbow{0%{background-position:0% 0}100%{background-position:200% 0}}',
+   '.dshwv-trow.dshwv-rgb,.dshwv-qcolmenu .dshwv-rgbopt.opt-macaron{background-image:linear-gradient(90deg,rgb(255,180,200),rgb(255,205,170),rgb(255,225,165),rgb(245,240,180),rgb(190,240,210),rgb(180,230,245),rgb(190,215,250),rgb(220,200,245),rgb(240,200,230),rgb(255,180,200));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:dshwvRainbow 2.6s linear infinite;text-shadow:none}',
+   '.dshwv-trow.dshwv-rgb-candy,.dshwv-qcolmenu .dshwv-rgbopt.opt-candy{background-image:linear-gradient(90deg,rgb(255,145,170),rgb(255,170,130),rgb(255,195,110),rgb(240,220,115),rgb(140,220,175),rgb(115,210,205),rgb(130,195,240),rgb(160,170,235),rgb(210,155,230),rgb(235,135,190),rgb(255,145,170))}',
+@@ -1280,7 +1291,7 @@ var styleEl = document.createElement('style')
+ // 「当前正在物化的那个插件」名下，之后该插件热重载/失效时 removeOwnedStyles 会把它
+ // 一起删掉。样式一没，挂件 20 多个 dshwv-* 节点就从 position:fixed 掉回文档流堆在
+ // 页面底部（页面被撑到几千像素高）。打上自己的名字后就不会被任何人认领/删除。
+-styleEl.setAttribute('data-plugin', 'dsh-whale-widget')
++styleEl.setAttribute('data-plugin', 'dsh-whale-widget-sta1n')
+ styleEl.textContent = css
+ document.head.appendChild(styleEl)
+ 
+@@ -4525,7 +4536,7 @@ function usageAlertBudgetEditor(key, onSave) {
+     remindZStyle.id = 'dshw-remind-overlay-z'
+     // 同上（PR #114）：本文本表同样必须自带 data-plugin，否则会被别的客户端插件
+     // 热重载时顺带删掉，提醒编辑期的遮罩层级就失效了。
+-    remindZStyle.setAttribute('data-plugin', 'dsh-whale-widget')
++    remindZStyle.setAttribute('data-plugin', 'dsh-whale-widget-sta1n')
+     // 提醒编辑期间:窗口内可能弹出的全屏遮罩(确认/裁剪/音频/快照)统一置顶,杜绝层级错位。
+     // 注意:不要把 .dshwv-usage-mask 放进来——「模型子菜单/模型设置」用的是这个类(29000),
+     // 一提权就会反盖到提醒编辑器(30000)上面。
+@@ -4662,6 +4673,8 @@ function apiCanAdjustBalance(model) {
+ // 会话事件金额在 host 已按自定义单价折算成人民币，余额差则是厂商币种 → 显示必须按各自的币种，
+ // 否则 USD 单价的模型会把人民币数值渲染成 $。
+ function apiTodayCur(m) {
++  // 曲奇模型（currency=CNY1）：今日已用也按曲奇显示，避免同一行里 ¥ 与 🍪 混用
++  if (m && String(m.currency || '').toUpperCase() === 'CNY1') return 'CNY1'
+   return String((m && (m.todayUsageCurrency || m.currency)) || 'CNY').toUpperCase() || 'CNY'
+ }
+ // 金额换算（只处理 CNY/USD；rate = 元/USD，取自该模型自定义单价里的汇率）
+@@ -4682,6 +4695,11 @@ function apiFmtMoney(v, cur) {
+   if (!isFinite(n)) return '--'
+   var c = String(cur || '')
+   if (c === 'USD') return '$ ' + n.toFixed(2)
++  // 曲奇口径（CNY1）：数值按人民币记账，显示时 x10（10🍪 = 1 元）
++  // 注意：宿主侧已把 ×10 做进取值乘数（值本身即曲奇），此处**不能再乘**
++  if (c === 'CNY1') return '🍪 ' + n.toFixed(2)
++  // 币种本身就是表情（如 🍪）：值已按该口径换算好，直接前置符号
++  if (c === '🍪') return '🍪 ' + n.toFixed(2)
+   if (c === 'CNY') return '¥ ' + n.toFixed(2)
+   return n.toFixed(2) + (c ? ' ' + c : '')
+ }
+@@ -4933,7 +4951,7 @@ function openApiModelPanel(modelId) {
+     tplNote.className = 'dshwv-bubhint'
+     tplNote.style.margin = '0 0 7px'
+     card.appendChild(tplNote)
+-    var curSel = apiSelectEl([['CNY', '人民币 ¥'], ['USD', '美元 $']], isNew ? 'USD' : m.currency)
++    var curSel = apiSelectEl([['CNY', '人民币 ¥'], ['USD', '美元 $'], ['CNY1', '曲奇 🍪（10🍪 = 1 元）']], isNew ? 'USD' : m.currency)
+     card.appendChild(apiPanelRow('币种', curSel))
+     // 密钥
+     card.appendChild(apiSec('密钥'))
+@@ -6700,7 +6718,7 @@ function usageRemindDefaultLines(isAlert) {
+     return [
+       { type: 'text', text: '老大~你的DS余额', size: 5, bold: true },
+       { type: 'text', text: '已经不足', size: 5, bold: true, row: 2 },
+-      { type: 'text', text: '¥{below}', size: 5, bold: true, rgb: 'rouge', color: '', bgRgb: '', bg: '', row: 2 },
++      { type: 'text', text: '🍪{below}', size: 5, bold: true, rgb: 'rouge', color: '', bgRgb: '', bg: '', row: 2 },
+       { type: 'text', text: '啦~', size: 5, bold: true, row: 2 },
+       { type: 'image', imgId: 'bimg_money1', size: 6, imgScale: 0.4 },
+       { type: 'link', text: '>> 喂 点 米 <<', url: 'https://platform.deepseek.com/top_up', size: 1, color: '#ffffff', rgb: '', bgRgb: 'indigo', bg: '', bold: true, ul: false },
+@@ -6708,7 +6726,7 @@ function usageRemindDefaultLines(isAlert) {
+   }
+   return [
+     { type: 'text', text: '老大，今天花销已经超过', size: 6, bold: true, row: 1 },
+-    { type: 'text', text: '¥{amount}', size: 7, bold: true, row: 1, rgb: 'rouge', color: '', italic: false, bgRgb: '', bg: '' },
++    { type: 'text', text: '🍪{amount}', size: 7, bold: true, row: 1, rgb: 'rouge', color: '', italic: false, bgRgb: '', bg: '' },
+     { type: 'text', text: '啦，再花要变成穷光蛋啦...', size: 6, bold: true, row: 1 },
+   ]
+ }
+@@ -6717,7 +6735,8 @@ function usageRemindDefaultLines(isAlert) {
+ function usageTurnCostDefaultLines() {
+   return [
+     { type: 'text', text: '上一轮对话消耗:', size: 8, bold: true },
+-    { type: 'text', text: '¥ {cost}', size: 24, bold: true, color: '#e0433f' },
++    // 消耗金额与余额同口径：值本身按 🍪 记账（10🍪 = 1 元），故符号用 🍪 而非 ¥
++    { type: 'text', text: '🍪{cost}', size: 24, bold: true, color: '#e0433f' },
+     { type: 'today', size: 2, tpl: '今日已用 {expense_ds}', bold: false, rgb: '', color: '#ffffff', bgRgb: 'indigo', bg: '' },
+   ]
+ }
+@@ -6877,20 +6896,26 @@ function runApiModelAlerts() {
+       var a = st.alert
+       if (a && a.on) {
+         var below = Number(a.below)
++        // 曲奇模型：面板里填的阈值是「显示口径」（🍪），而余额数值按人民币记账 ⇒ 比较前先 ÷10
++        // 曲奇模型：余额**数值本身已是 🍪**（宿主取值乘数已 ×10），阈值也按 🍪 填 ⇒ 直接比较，不能除以 10
++        var belowCmp = below
+         var bal = Number(m.balance)
+         var fk = m.id + ':' + below
+-        if (isFinite(below) && isFinite(bal) && bal > 0 && bal <= below) {
++        if (isFinite(belowCmp) && isFinite(bal) && bal > 0 && bal <= belowCmp) {
+           if (!apiAlertFired[fk]) {
+             apiAlertFired[fk] = true
+             showUsagePopup(m.name + ' 余额预警', usageRemindLinesOf(a, true), below, null, 2, a)
+           }
+-        } else if (isFinite(bal) && bal > below) {
++        } else if (isFinite(bal) && bal > belowCmp) {
+           apiAlertFired[fk] = false
+         }
+       }
+       var b = st.budget
+       if (b && b.on) {
+         var amt = Number(b.amount)
++        // 同上：预算阈值也是显示口径（🍪），比较用人民币
++        // 同上：预算阈值与今日已用同为 🍪 口径
++        var amtCmp = amt
+         var used = Number(m.todayUsage)
+         // 币种一致性：预算阈值按「模型币种」理解（面板就在该模型下填），
+         // 而今日已用可能来自会话事件（CNY）或余额差（模型币种）。两侧不同时用自定义单价里的汇率换算；
+@@ -6911,7 +6936,7 @@ function runApiModelAlerts() {
+           }
+         }
+         var bk = m.id + ':' + usageTodayKeyStr() + ':' + amt
+-        if (isFinite(amt) && amt > 0 && isFinite(usedCmp) && usedCmp >= amt) {
++        if (isFinite(amtCmp) && amtCmp > 0 && isFinite(usedCmp) && usedCmp >= amtCmp) {
+           if (!apiBudgetFired[bk]) {
+             apiBudgetFired[bk] = true
+             showUsagePopup(m.name + ' 今日预算提醒', usageRemindLinesOf(b, false), null, amt, 1, b)
+@@ -17363,7 +17388,18 @@ function bubbleRenderRandom(lines) {
+ // 每轮消耗提示(v720):内容改为可编辑的模块列表,与余额预警/预算同一条渲染链路。
+ // 旧版是写死的三段(label/amount/hint),现在的默认内容(usageTurnCostDefaultLines)复刻它的观感。
+ function bubbleRenderCostMods(amount) {
+-  bubbleRenderModules(usageAlertModsResolved(usageTurnCostLines(), null, null, usageCostValue(amount)))
++  // 消耗金额与余额同口径：账本内部按人民币记账，而曲奇模型的余额是按 ×10 展示的
++  // （10🍪 = 1 元，取值乘数里已含换算）。这里把人民币金额同样 ×10，
++  // 让「上一轮对话消耗」与余额/今日已用三处单位一致，不再出现 ¥。
++  var costShown = amount
++  try {
++    // 必须先判空：Number(null) === 0，否则"无金额"会被显示成 🍪0.00
++    if (amount !== null && amount !== undefined && amount !== '') {
++      var n = Number(amount)
++      if (isFinite(n)) costShown = n * 10
++    }
++  } catch (err) {}
++  bubbleRenderModules(usageAlertModsResolved(usageTurnCostLines(), null, null, usageCostValue(costShown)))
+ }
+ // 等待交互提示（v761 / #161 C5）：内容取 events.<kind>.lines（缺失/空 → 默认模板），
+ // 走与预警/预算/消耗同一条模块渲染链路。`{session}` 在这里就替换成当前对话名
+@@ -18358,7 +18394,67 @@ function bubbleRowsTo(parentEl, mods) {
+       tx.className = 'dshwv-trowtx'
+       row.appendChild(tx)
+     }
+-    tx.textContent = String(rowContent.txt)
++    // —— 🍪 符号独立成层 ——
++    // 为什么必须拆开：余额模块常配「流光」（如 indigo）配色，该效果把文字设为
++    // transparent + background-clip:text 再裁剪渐变。emoji 是**彩色位图字形**，
++    // 一旦参与这套裁剪就只剩单色剪影（实测是"蓝色一坨"），失去本来颜色。
++    // 所以把前导符号摘出来，单独用一层不参与渐变裁剪的 span 渲染，数字仍走原版流光。
++    var rowTxt = String(rowContent.txt)
++    // —— emoji 分词：把**任意位置**的 emoji/符号拆成独立节点 ——
++    // 为什么必须拆：余额模块常配「流光」（如 indigo）配色，它把文字设为 transparent +
++    // background-clip:text 再裁剪渐变。emoji 是彩色位图字形，一旦参与裁剪就只剩单色剪影
++    // （「蓝色一坨」）。而且「今日已用 🍪 1.65」里的 🍪 在**中间**，只查开头会漏掉它。
++    // 拆出来的 emoji 层用 .dshwv-leadsym 复位样式 → 彩色；其余文字保持原版流光。
++    // 用两个正则：一个带 g 仅供 split，一个不带 g 供 test（g 标志的 test 会残留 lastIndex，导致漏判）
++    // 只认 emoji 与符号区：**不含** U+2000–U+206F（破折号 —、引号等）与 U+2190–U+21FF（箭头 ←→），
++    // 否则正常文案里的标点也会被拆成独立层、换字体换字号，观感会坏。
++    var EMOJI_SPLIT = /((?:[\uD800-\uDBFF][\uDC00-\uDFFF])|[\u2070-\u218F\u2200-\u27BF\uFE0F])/g
++    var EMOJI_ONLY = /^(?:(?:[\uD800-\uDBFF][\uDC00-\uDFFF])|[\u2070-\u218F\u2200-\u27BF\uFE0F])+$/
++    var EMOJI_HAS = /(?:[\uD800-\uDBFF][\uDC00-\uDFFF])|[\u2070-\u218F\u2200-\u27BF\uFE0F]/
++    if (EMOJI_HAS.test(rowTxt)) {
++      // 有 emoji：把整行按 emoji 切片，逐段创建节点（文字段仍然继承 row 的流光样式）
++      if (tx === row) {
++        // 无底色时 tx === row，直接写 textContent 会与子节点互斥 ⇒ 改由内层 span 承载
++        var numEl = document.createElement('span')
++        numEl.className = 'dshwv-leadsymnum'
++        tx = numEl
++        row.appendChild(tx)
++      }
++      tx.textContent = ''
++      var segs = rowTxt.split(EMOJI_SPLIT)
++      for (var si = 0; si < segs.length; si++) {
++        var seg = segs[si]
++        if (!seg) continue
++        if (EMOJI_ONLY.test(seg)) {
++          // 纯 emoji 段：独立彩色层
++          var symEl = document.createElement('span')
++          symEl.className = 'dshwv-leadsym'
++          symEl.textContent = seg
++          // 关键：让符号层脱离父级的「透明文字 + 渐变裁剪」，按原生彩色 emoji 渲染
++          symEl.style.webkitBackgroundClip = 'border-box'
++          symEl.style.backgroundClip = 'border-box'
++          symEl.style.backgroundImage = 'none'
++          symEl.style.webkitTextFillColor = 'initial'
++          symEl.style.color = 'initial'
++          symEl.style.textShadow = 'none'
++          // emoji 默认 1em 渲染，彩色部分只占字框约 85%，故缩到 0.86em 与数字字高一致；
++          // 负边距吃掉字形自带留白，使「🍪1.65」紧贴（不再留空格）。
++          symEl.style.fontSize = '0.86em'
++          symEl.style.lineHeight = '1'
++          symEl.style.marginRight = '-0.16em'
++          symEl.style.verticalAlign = 'baseline'
++          tx.appendChild(symEl)
++        } else {
++          // 文字段：原样保留（含其中的空格会被下面统一收紧）
++          var txtEl = document.createElement('span')
++          txtEl.className = 'dshwv-leadsymtxt'
++          txtEl.textContent = seg.replace(/^\s+/, '')
++          tx.appendChild(txtEl)
++        }
++      }
++    } else {
++      tx.textContent = rowTxt
++    }
+     // 峰谷/时段倒计时块不受自动换行影响:保持单行显示
+     if (m.type === 'peak' || m.type === 'nextpeak') {
+       row.style.whiteSpace = 'nowrap'
+diff --git a/orig/lib/index.js b/mod/lib/index.js
+index d1acaaa..1e9d202 100644
+--- a/orig/lib/index.js
++++ b/mod/lib/index.js
+@@ -44,7 +44,7 @@ const DATA_CANDIDATES_TAIL = [
+ //     因为开发版里的改动属于"将要发布的那一版"。
+ //   ⚠️ BUILD_VERSION 与下面 payload 里两处 `version: '…'` 一起由 `_bump-version.mjs` 更新；
+ //   ⚠️ BUILD_CHANNEL 由 `_strip-dev-paths.mjs` 在生成发布副本时改成 'release'（发布副本不带 dev 标记）。
+-const BUILD_VERSION = '0.4.2'
++const BUILD_VERSION = '0.4.2-sta1n.1'
+ const BUILD_CHANNEL = 'release'
+ function versionLabelOf(version, channel) {
+   const s = String(version == null ? '' : version)
+@@ -1615,7 +1615,7 @@ export default {
+           lines: [
+             { type: 'text', text: '老大~你的DS余额', size: 5, bold: true },
+             { type: 'text', text: '已经不足', size: 5, bold: true, row: 2 },
+-            { type: 'text', text: '¥{below}', size: 5, bold: true, rgb: 'rouge', color: '', bgRgb: '', bg: '', row: 2 },
++            { type: 'text', text: '🍪{below}', size: 5, bold: true, rgb: 'rouge', color: '', bgRgb: '', bg: '', row: 2 },
+             { type: 'text', text: '啦~', size: 5, bold: true, row: 2 },
+             { type: 'image', imgId: 'bimg_money1', size: 6, imgScale: 0.4 },
+             { type: 'link', text: '>> 喂 点 米 <<', url: 'https://platform.deepseek.com/top_up', size: 1, color: '#ffffff', rgb: '', bgRgb: 'indigo', bg: '', bold: true, ul: false },
+@@ -1624,10 +1624,10 @@ export default {
+         },
+         budget: {
+           on: true, amount: 10,
+-          msg: '今日已用已达预算 ¥{amount}',
++          msg: '今日已用已达预算 🍪{amount}',
+           lines: [
+             { type: 'text', text: '老大，今天花销已经超过', size: 6, bold: true, row: 1 },
+-            { type: 'text', text: '¥{amount}', size: 7, bold: true, row: 1, rgb: 'rouge', color: '', italic: false, bgRgb: '', bg: '' },
++            { type: 'text', text: '🍪{amount}', size: 7, bold: true, row: 1, rgb: 'rouge', color: '', italic: false, bgRgb: '', bg: '' },
+             { type: 'text', text: '啦，再花要变成穷光蛋啦...', size: 6, bold: true, row: 1 },
+           ],
+           autoClose: false, ttlSec: 6,
+@@ -1638,7 +1638,7 @@ export default {
+         turnCost: {
+           lines: [
+             { type: 'text', text: '上一轮对话消耗:', size: 8, bold: true },
+-            { type: 'text', text: '¥ {cost}', size: 24, bold: true, color: '#e0433f' },
++            { type: 'text', text: '🍪{cost}', size: 24, bold: true, color: '#e0433f' },
+             { type: 'today', size: 2, tpl: '今日已用 {expense_ds}', bold: false, rgb: '', color: '#ffffff', bgRgb: 'indigo', bg: '' },
+           ],
+         },
+@@ -3767,7 +3767,7 @@ export default {
+       return {
+         ok: true,
+         plugin: {
+-          name: 'dsh-whale-widget',
++          name: 'dsh-whale-widget-sta1n',
+           version: BUILD_VERSION,
+           channel: BUILD_CHANNEL,
+           label: VERSION_LABEL,
+@@ -3873,121 +3873,23 @@ export default {
+     //      而 `https` 模块同一时刻 244ms / 891ms 就回来了 ⇒ **这里必须用 https，而不是 fetch**；
+     //   ② 顺序上**镜像优先**；v802 再补两个 CDN 源（jsdelivr / unpkg 直接返回 package.json，同样带 version），
+     //      并把**所有失败源的原因一起报出来** —— 用户实测只看到最后一个源（`npmjs：超时`），看不出镜像也失败了。
+-    // v802：跟随重定向（unpkg 的 `@latest` 会 302 到具体版本路径；实测就是这么被误判成失败的），最多 3 跳。
+-    function httpsGetJson(url, timeoutMs, hop) {
+-      return new Promise((resolve, reject) => {
+-        let done = false
+-        const finish = (err, val) => { if (done) return; done = true; if (err) reject(err); else resolve(val) }
+-        try {
+-          const req = https.get(url, { timeout: timeoutMs, headers: { 'user-agent': 'dsh-whale-widget', accept: 'application/json' } }, (res) => {
+-            const code = res.statusCode
+-            const loc = res.headers && res.headers.location
+-            if (code >= 300 && code < 400 && loc && (hop || 0) < 3) {
+-              try { res.resume() } catch (e) {}
+-              let next = ''
+-              try { next = new URL(loc, url).toString() } catch (e) { next = '' }
+-              if (next) { httpsGetJson(next, timeoutMs, (hop || 0) + 1).then((v) => finish(null, v), (e) => finish(e)); return }
+-            }
+-            if (code !== 200) { try { res.resume() } catch (e) {} finish(new Error('HTTP ' + code)); return }
+-            let body = ''
+-            res.setEncoding('utf8')
+-            res.on('data', (c) => {
+-              body += c
+-              if (body.length > 200000) { try { req.destroy() } catch (e) {} finish(new Error('响应过大')) }
+-            })
+-            res.on('end', () => { try { finish(null, JSON.parse(body)) } catch (e) { finish(new Error('响应不是 JSON')) } })
+-          })
+-          req.on('timeout', () => { try { req.destroy() } catch (e) {} finish(new Error('超时')) })
+-          req.on('error', (e) => finish(e))
+-        } catch (err) { finish(err) }
+-      })
+-    }
+-    // v803：npm CLI 兜底源 —— 走 npm 自己的 registry/代理配置，在受限网络里往往比裸 https 更能出去
+-    //   （实测本机 `npm view dsh-whale-widget version` 611~776ms 就回来了）。
+-    //   ⚠️ 必须用**异步** exec：同步 spawnSync 会卡住宿主事件循环，把模型流一起拖住。
+-    function npmCliVersion(timeoutMs) {
+-      return new Promise((resolve, reject) => {
+-        try {
+-          exec('npm view dsh-whale-widget version', { timeout: timeoutMs, windowsHide: true }, (err, stdout) => {
+-            if (err) { reject(new Error('npm 退出异常')); return }
+-            const lines = String(stdout || '').trim().split(/\r?\n/).filter((x) => x.trim())
+-            const v = lines.length ? lines[lines.length - 1].trim().replace(/^v/, '') : ''
+-            if (!/^\d+\.\d+\.\d+/.test(v)) { reject(new Error('npm 输出里没有版本')); return }
+-            resolve(v)
+-          })
+-        } catch (err) { reject(err) }
+-      })
+-    }
+-    const UPDATE_SOURCES = [
+-      { name: 'npmmirror', url: 'https://registry.npmmirror.com/dsh-whale-widget/latest' },
+-      { name: 'jsdelivr', url: 'https://cdn.jsdelivr.net/npm/dsh-whale-widget@latest/package.json' },
+-      { name: 'unpkg', url: 'https://unpkg.com/dsh-whale-widget@latest/package.json' },
+-      { name: 'npmjs', url: 'https://registry.npmjs.org/dsh-whale-widget/latest' },
+-      { name: 'npm-cli', cli: true },
+-    ]
+-    let updateCheckCache = null
++    // ⚠️ 本包是修改版，**未发布到 npm**。原版的更新检查会给用户报"有新版本 0.4.2"，
++    //    一旦照着升级就把本包的适配全部覆盖 ⇒ 这里直接停用联网检查，只返回一句说明。
++    //    （原实现里的 httpsGetJson / npmCliVersion 已随之删除，本包不会为此发起任何联网请求。）
+     disposers.push(registerRoute({
+       kind: 'exact',
+       path: '/dsh-whale/update-check.json',
+-      handler: async (req, res) => {
+-        const now = Date.now()
+-        try {
+-          if (updateCheckCache && now - updateCheckCache.at < 10 * 60 * 1000) {
+-            res.writeHead(200, JSON_HEADERS)
+-            res.end(JSON.stringify(updateCheckCache.payload))
+-            return
+-          }
+-        } catch (err) {}
+-        let payload = null
+-        // v802：四个源**并行**试（单个源实测很不稳：npmmirror/jsdelivr 会超时、unpkg 会 302），
+-        //   并行后最坏也就 5 秒（串行会是 20 秒），谁先成功用谁，全失败就把每个源的原因都列出来。
+-        const results = await Promise.all(UPDATE_SOURCES.map(async (src) => {
+-          // v803：失败得**很快**（<1.5s，多为 DNS/连接抖动）就再试一次；超时那种就不重试了（不然最坏翻倍）
+-          const attempt = async () => {
+-            const t0 = Date.now()
+-            if (src.cli) return { v: await npmCliVersion(8000), ms: Date.now() - t0 }
+-            const j = await httpsGetJson(src.url, 5000, 0)
+-            const latest = String((j && j.version) || '')
+-            if (!latest) throw new Error('返回里没有 version')
+-            return { v: latest, ms: Date.now() - t0 }
+-          }
+-          try {
+-            const a = await attempt()
+-            return { ok: true, name: src.name, latest: a.v }
+-          } catch (err1) {
+-            // 只在"失败得很快"（<1.5s，多为连接抖动）时重试一次；超时那种不重试，避免最坏耗时翻倍
+-            const fast = !(err1 && /超时/.test(String(err1.message || '')))
+-            if (!fast) return { ok: false, name: src.name, why: String((err1 && err1.message) || err1).slice(0, 40) }
+-            try {
+-              const a2 = await attempt()
+-              return { ok: true, name: src.name, latest: a2.v }
+-            } catch (err2) {
+-              return { ok: false, name: src.name, why: String((err2 && err2.message) || err2).slice(0, 40) }
+-            }
+-          }
+-        }))
+-        const hit = results.filter((r) => r.ok)[0]
+-        if (hit) {
+-          payload = {
+-            ok: true,
+-            current: BUILD_VERSION,
+-            channel: BUILD_CHANNEL,
+-            latest: hit.latest,
+-            hasUpdate: hit.latest !== BUILD_VERSION,
+-            source: hit.name,
+-          }
+-        } else {
+-          // 全失败 ⇒ 把**每一个源**的原因都列出来（只报最后一个会让人以为只有 npmjs 挂了）
+-          payload = {
+-            ok: false,
+-            current: BUILD_VERSION,
+-            error: results.map((r) => r.name + '：' + r.why).join('；'),
+-            tried: UPDATE_SOURCES.map((s) => s.name),
+-          }
+-        }
+-        try { updateCheckCache = { at: now, payload: payload } } catch (err) {}
++      handler: (req, res) => {
++        // 不做任何联网检查：本包没有对应的发布源，对原版 npm 包的检查只会误导用户去"升级"。
+         res.writeHead(200, JSON_HEADERS)
+-        res.end(JSON.stringify(payload))
++        res.end(JSON.stringify({
++          ok: true,
++          current: BUILD_VERSION,
++          latest: BUILD_VERSION,
++          hasUpdate: false,
++          source: 'none',
++          note: '这是 STA1N 中转站适配版，不参与原版更新检查；有新版本请向分发者索取。',
++        }))
+       },
+     }))
+     disposers.push(registerRoute({

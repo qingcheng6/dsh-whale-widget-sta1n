@@ -1,0 +1,46 @@
+{
+  "name": "dsh-whale-widget-sta1n",
+  "version": "0.4.2-sta1n.1",
+  "description": "小鲸鱼余额挂件（STA1N 中转站适配版）：在 MeteorNOX 的 dsh-whale-widget 0.4.2 基础上，增加自定义货币符号显示（如 🍪）、emoji 不参与流光染色、每轮消耗与余额单位统一。余额按中转站 New API 计费接口读取。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "balance",
+    "widget",
+    "sta1n",
+    "new-api"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "icon": "./icon.png",
+  "files": [
+    "lib",
+    "assets",
+    "icon.png",
+    "cordis.patch.yml",
+    "README.md",
+    "PROVENANCE.md",
+    "docs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qingcheng6/dsh-whale-widget-sta1n.git"
+  },
+  "bugs": {
+    "url": "https://github.com/qingcheng6/dsh-whale-widget-sta1n/issues"
+  },
+  "homepage": "https://github.com/qingcheng6/dsh-whale-widget-sta1n#readme",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT",
+  "contributors": [
+    {
+      "name": "MeteorNOX",
+      "url": "https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget"
+    }
+  ]
+}

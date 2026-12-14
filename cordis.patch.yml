@@ -1,0 +1,19 @@
+# ============================================================================
+# dsh-whale-widget-sta1n —— DSH bundle patch
+# ============================================================================
+# 这是插件的"挂载声明"。DSH 启动时按 bundle 层栈叠加各插件 patch，
+# 本文件会把鲸鱼余额挂件插入 Web profile 的配置树。
+#
+# ⚠️ 本包是 MeteorNOX/dsh-whale-widget 的修改版（见 FORK-NOTES.md），
+#    包名与挂载 id 都带 -sta1n 后缀，因此**可以和原版同时安装而不冲突**。
+#    但两个挂件会同时出现在界面右下角，实际使用建议只留一个。
+#
+# 安装方式：
+#   dsh plugin --profile web add link:<本目录绝对路径>
+# 或从 GitHub 安装：
+#   dsh plugin --profile web add github:<你的用户名>/<仓库名>
+# ============================================================================
+
+- insert:
+    - id: dsh-whale-widget-sta1n
+      name: dsh-whale-widget-sta1n

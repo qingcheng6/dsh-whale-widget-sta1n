@@ -1,0 +1,24 @@
+# 依赖与系统文件
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 用户运行时数据（绝不能提交）
+.dshw-*.json
+.dshw-usage.json*
+.dshw-api.json*
+.dshw-bubble.json*
+.dshw-size.json*
+.dshw-turn.json*
+.credentials*.yaml
+whale-roles/
+whale-audio/
+whale-bubble-imgs/
+
+# 备份与临时文件
+*.bak
+*.bak-*
+*.tmp
+*.log
+dist/
