@@ -1286,7 +1286,7 @@ var css = [
   '.dshwv-resempty{color:#9fb0d9;font-size:12px;padding:2px 6px}'
 ].join('\n')
 
-// ===== 主题引擎（运行时换肤；三套：ds 原版 / xiaoke 小克 / gpt 小龙女）=====
+// ===== 主题引擎（运行时换肤；三套：ds 原版 / xiaoke 小克 / gpt 小龙娘）=====
 // 设计见 lib/theme.mjs 顶部注释。这里只保留**最小**的运行时必备件：
 //   dshwvThemeId()   → 当前主题 id（缓存，避免每次渲染都读存储）
 //   dshwvThemeCss()  → 按主题重算 CSS 文本（ds 主题恒等）
@@ -1310,8 +1310,8 @@ var THEME_PALETTES = {
     danger: '#c0392b', dangerDeep: '#a93226', shadow: '68,59,88', scrim: '68,59,88', tint: '68,59,88' },
 }
 var THEME_IDS = ['ds', 'xiaoke', 'gpt']
-var THEME_LABELS = { ds: 'DeepSeek 鲸鱼', xiaoke: '小克（Claude）', gpt: 'GPT 小龙女' }
-var THEME_ROLE_NAMES = { ds: '小鲸鱼', xiaoke: '小克', gpt: 'GPT 小龙女' }
+var THEME_LABELS = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘' }
+var THEME_ROLE_NAMES = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘' }
 var THEME_CURRENCY = { ds: '¥', xiaoke: '¥', gpt: '¥' }
 // 主题默认台词：只在**出厂默认泡泡**与「恢复默认」时使用；用户已保存的泡泡配置不动。
 var THEME_LINES = {
@@ -1635,7 +1635,7 @@ var dshwvThemeSel = null
 var dshwvThemeDrop = null
 function dshwvThemeRoleFile(id) {
   var t = dshwvThemeNormalize(id)
-  // 主题自带角色图时，DSH 侧「当前角色」跟到主题上；ds 主题交还给「默认小鲸鱼」。
+  // 主题自带角色图时，DSH 侧「当前角色」跟到主题上；ds 主题交还给「默认大肥鱼」。
   return t === 'ds' ? '' : THEME_ROLE_IMG[t]
 }
 function dshwvSetTheme(id, opts) {
@@ -2189,6 +2189,12 @@ var WAIT_SESSION_MAX = 12
 // v768：对话名的**统一取值**入口 —— 等待提示的 `{session}` 文案与「对话名」模块共用。
 // max <= 0 或非数 = 不截断；名字为空时回落「当前对话」。
 function bubbleSessionLabel(max) {
+  // 等待提问/授权提示的默认「会话名」模块带 themeLabel=true：显示当前主题的正式角色名，
+  // 不把 DSH 内部会话标题（例如「小组件多主」）误当成对用户可见的角色名。
+  // 普通自定义「对话名」模块不带此标记，仍显示真实会话名，行为不变。
+  try {
+    if (arguments.length > 1 && arguments[1] === true) return dshwvThemeRoleName(dshwvThemeId())
+  } catch (err) {}
   var s = String(waitSessionName || '').trim()
   if (!s) s = '当前对话'
   var n = Number(max)
@@ -2198,9 +2204,9 @@ function bubbleSessionLabel(max) {
 }
 function soundSessionLabel() { return bubbleSessionLabel(WAIT_SESSION_MAX) }
 // 对话名模块的显示文本：模块自己的「保留长度」（m.len）优先，缺省 12
-function bubbleSessionText(m) {
+function bubbleSessionText(m, themeLabel) {
   m = m || {}
-  return bubbleSessionLabel(m.len === undefined || m.len === null ? WAIT_SESSION_MAX : m.len)
+  return bubbleSessionLabel(m.len === undefined || m.len === null ? WAIT_SESSION_MAX : m.len, themeLabel === true)
 }
 // v778：`opts` = { sel?, vol? } —— 传入 sel 表示"播这个绑定音效"（绕过 taskEnd 开关，因为它自带 on）；
 //   不传 sel = 路径 A（每轮结束音），按 usageSet.taskEnd 的门控与选择。
@@ -2408,7 +2414,7 @@ roleBtn.className = 'dshwv-rolebtn'
 roleBtn.title = '选择角色'
 var roleBtnLabel = document.createElement('span')
 roleBtnLabel.className = 'dshwv-btnlabel'
-roleBtnLabel.textContent = '小鲸鱼'
+roleBtnLabel.textContent = '大肥鱼'
 roleBtn.appendChild(roleBtnLabel)
 var rolePanel = document.createElement('div')
 rolePanel.className = 'dshwv-rolelist'
@@ -6824,7 +6830,7 @@ function resManagerRender() {
 function resDelRole(id) {
   var r = null
   for (var i = 0; i < roleList.length; i++) if (roleList[i].id === id) { r = roleList[i]; break }
-  showConfirm('确定删除角色「' + (r ? r.name : id) + '」吗？\n若该角色正被使用,将自动回退默认小鲸鱼。', function () {
+  showConfirm('确定删除角色「' + (r ? r.name : id) + '」吗？\n若该角色正被使用,将自动回退默认大肥鱼。', function () {
     try {
       fetch('/dsh-whale/role-delete.json', {
         method: 'POST',
@@ -6836,7 +6842,7 @@ function resDelRole(id) {
           if (d && d.ok && Array.isArray(d.roles)) {
             roleList = d.roles
             renderRolePanel()
-            if (currentRole && currentRole.id === id) applyRole('default', '小鲸鱼', IMG_URL)
+            if (currentRole && currentRole.id === id) applyRole('default', '大肥鱼', IMG_URL)
             openResManager()
           }
         })
@@ -7059,11 +7065,13 @@ function usageRemindLinesOf(cfg, isAlert) {
 // 默认内容必须与宿主 whale-balance.mjs 的 waitDefaultLines(kind) **逐字段一致**
 // （宿主 = 新用户默认；这里 = 编辑器「恢复默认」的目标，改一处必须同步另一处）。
 function usageWaitDefaultLines(kind) {
-  // v774：出厂默认内容 = 作者当前实际使用的那一套（对话名模块「[ 对话名 ]」+ 一句提示语，都带跑马灯配色）
+  // v774：出厂默认内容 = 对话名模块「[ 主题角色名 ]」+ 一句提示语。
+  // 「老大」这类称呼已收敛到上方角色名模块（themeLabel），文字行不再重复出现角色名。
+  // 宿主默认与此处须逐字段一致（#161 C5）：改角色名称时同步更新 host waitDefaultLines。
   var isApproval = (kind === 'approval')
   return [
-    { type: 'session', size: 10, bold: true, tpl: '[ {session} ]', len: 5, rgb: 'champagne', color: '' },
-    { type: 'text', text: (isApproval ? '正在等待老大授权' : '正在等待老大回答'), size: 7, bold: true, bgRgb: '', bg: '', rgb: 'indigo', color: '' },
+    { type: 'session', size: 10, bold: true, tpl: '[ {session} ]', len: 5, rgb: 'champagne', color: '', themeLabel: true },
+    { type: 'text', text: (isApproval ? '正在等待授权' : '正在等待回答'), size: 7, bold: true, bgRgb: '', bg: '', rgb: 'indigo', color: '' },
   ]
 }
 // 等待提示内容读取:events.<kind>.lines[] 优先;缺失/空 → 默认模板
@@ -18392,7 +18400,8 @@ function bubbleContentTokenMap(m) {
     map['expense_ds'] = v
   } else if (m.type === 'session') {
     // v768：对话名模块 —— {session} = 当前对话标题（按模块的「保留长度」截断）
-    map['session'] = bubbleSessionText(m)
+    // themeLabel=true（出厂默认等待提示）时显示主题角色名，而不是 DSH 内部会话标题。
+    map['session'] = bubbleSessionText(m, m.themeLabel === true)
   } else if (bubbleIsPeakCount(m)) {
     v = bubbleCountdownText()
     map['countdown'] = v
@@ -18877,7 +18886,8 @@ function bubbleRowContentOf(mod) {
   }
   if (mod.type === 'session') {
     // v768：对话名模块（自动内容 = 截断后的对话名；留空 tpl 时直接用自动内容）
-    return { txt: bubbleContentText(mod, bubbleSessionText(mod)), line: null }
+    // themeLabel=true（出厂默认等待提示）时显示主题角色名，而不是 DSH 内部会话标题。
+    return { txt: bubbleContentText(mod, bubbleSessionText(mod, mod.themeLabel === true)), line: null }
   }
   if (mod.type === 'quota') {
     var qi = apiQuotaInfo(mod.modelId)
@@ -20638,7 +20648,7 @@ function positionMenu() {
 
 // —— 自定义角色：列表 / 选择 / 置顶 / 删除 / 导入裁剪 ——
 var ROLE_URL = '/dsh-whale/roles.json'
-var currentRole = { id: 'default', name: '小鲸鱼', url: IMG_URL }
+var currentRole = { id: 'default', name: '大肥鱼', url: IMG_URL }
 var roleList = []
 function loadRoles() {
   try {
@@ -20661,7 +20671,7 @@ function loadRoles() {
           else renderRolePanel()
         } else if (saved && saved !== 'default') {
           // 保存的角色已被删除：回退默认鲸鱼娘
-          applyRole('default', '小鲸鱼', IMG_URL)
+          applyRole('default', '大肥鱼', IMG_URL)
         }
         // 若 saved 为空或为 default：保持当前（initRoleUrl 已是 IMG_URL）
       })
@@ -20776,7 +20786,7 @@ function roleUrl(id) {
   return '/dsh-whale/role-image.png?id=' + encodeURIComponent(id)
 }
 // ===== 主题运行时（实现放在这里：applyRole / bubbleRowsTo / applyBubbleCfgSeq 都已就绪）=====
-// 换角色图：主题自带立绘时用主题图；ds 主题回到用户自己选的角色（默认小鲸鱼）。
+// 换角色图：主题自带立绘时用主题图；ds 主题回到用户自己选的角色（默认大肥鱼）。
 dshwvApplyRole = function (id) {
   try {
     var t = dshwvThemeNormalize(id)
@@ -20785,13 +20795,13 @@ dshwvApplyRole = function (id) {
       applyRole('theme_' + t, dshwvThemeRoleName(t), themeImg)
       return
     }
-    // ds：尊重用户此前选的角色；没有/已失效就回默认小鲸鱼
+    // ds：尊重用户此前选的角色；没有/已失效就回默认大肥鱼
     var savedId = ''
     try {
       savedId = localStorage.getItem('dshw-role-backup') || 'default'
     } catch (err) { savedId = 'default' }
     if (!savedId || savedId === 'default' || savedId.indexOf('theme_') === 0) {
-      applyRole('default', '小鲸鱼', IMG_URL)
+      applyRole('default', '大肥鱼', IMG_URL)
       return
     }
     var found = null
@@ -20799,7 +20809,7 @@ dshwvApplyRole = function (id) {
       for (var i = 0; i < roleList.length; i++) if (roleList[i] && roleList[i].id === savedId) { found = roleList[i]; break }
     } catch (err) { found = null }
     if (found && found.url) applyRole(found.id, found.name, found.url)
-    else applyRole('default', '小鲸鱼', IMG_URL)
+    else applyRole('default', '大肥鱼', IMG_URL)
   } catch (err) {}
 }
 dshwvApplyTheme = function (id, opts) {
@@ -20967,7 +20977,7 @@ function deleteRole(id) {
           if (d && d.ok && Array.isArray(d.roles)) {
             roleList = d.roles
             renderRolePanel()
-            if (currentRole.id === id) applyRole('default', '小鲸鱼', IMG_URL)
+            if (currentRole.id === id) applyRole('default', '大肥鱼', IMG_URL)
           }
         })
         .catch(function () {})

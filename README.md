@@ -7,7 +7,7 @@ DSH（DeepSeek Harness）右下角「小鲸鱼」余额挂件的中转站适配�
 把每轮消耗与余额的单位统一。改动明细见 [docs/FORK-NOTES.md](docs/FORK-NOTES.md)，
 与原作者原版的完整 diff 见 [CHANGES-vs-original.diff](CHANGES-vs-original.diff)。
 
-**0.4.3 起另加一套主题**：原版 DeepSeek 靛蓝 / 小克 Claude 暖橙 / GPT 小龙女紫藤，菜单里随时切换，
+**0.4.3 起另加主题**：大肥鱼 靛蓝 / 小克 暖橙 / 小龙娘 紫藤，菜单里随时切换，
 配色、角色、台词一起换，已保存的泡泡配置不受影响。详见 **[docs/主题说明.md](docs/主题说明.md)**。
 
 ## 主题（0.4.3）
@@ -16,9 +16,9 @@ DSH（DeepSeek Harness）右下角「小鲸鱼」余额挂件的中转站适配�
 
 | 主题 | 主色 | 角色 |
 |---|---|---|
-| DeepSeek 鲸鱼（`ds`，默认） | 靛蓝 | 原版小鲸鱼 |
+| 大肥鱼（`ds`，默认） | 靛蓝 | 大肥鱼（原版） |
 | 小克（`xiaoke`） | 珊瑚橙 | 小克 |
-| GPT 小龙女（`gpt`） | 紫藤 | GPT 小龙女 |
+| 小龙娘（`gpt`） | 紫藤 | 小龙娘 |
 
 主题立绘 `assets/xiaoke1.png`、`assets/gpt-chibi.png` **不用于任何商业用途**，
 来源与许可范围见 [PROVENANCE.md](PROVENANCE.md)。
