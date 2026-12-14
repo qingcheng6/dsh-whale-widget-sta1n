@@ -32,6 +32,16 @@
 
 ![同一块泡泡，三种配色与台词](docs/themes-bubbles.png)
 
+<details>
+<summary>原版（<code>ds</code>）长什么样 —— 原仓库海报，本版原样保留</summary>
+
+![原版海报](assets/DSH2.png)
+
+原版海报取自 [上游仓库](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) 的 `assets/DSH2.png`，
+未做任何改动。本版默认主题 `ds` 就是这张海报里的外观 —— 配色、鲸鱼、台词全部一致。
+
+</details>
+
 **② 余额能读中转站。** 原版只认官方 DeepSeek 余额；本版支持 New API 一类中转站的
 `/v1/dashboard/billing/*` 接口，币种可自定义（默认 🍪，10🍪 = 1 元），每轮消耗与余额单位统一。
 配置步骤见 [docs/安装与配置指南.md](docs/安装与配置指南.md)。
