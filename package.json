@@ -1,6 +1,6 @@
 {
   "name": "dsh-whale-widget-sta1n",
-  "version": "0.4.3-sta1n.5",
+  "version": "0.4.3-sta1n.6",
   "description": "DeepSeek Harness 小鲸鱼记账挂件，支持 DeepSeek 官方余额、多个 New API 中转站、STA1N 曲奇提醒与四套主题。",
   "keywords": [
     "dsh",

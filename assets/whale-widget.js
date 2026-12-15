@@ -1297,6 +1297,11 @@ var css = [
   '.dshwv-resimp{flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:5px;background:rgba(32,49,112,.08);color:#203170;font-size:11px;padding:1px 9px;cursor:pointer}',
   '.dshwv-resimp:hover{background:rgba(32,49,112,.16)}',
   '.dshwv-resempty{color:#9fb0d9;font-size:12px;padding:2px 6px}'
+  ,'.dshwv-accpick{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left;display:inline-flex;align-items:center;min-width:0;max-width:100%;cursor:pointer;border-radius:4px}'
+  ,'.dshwv-accpick:hover{text-decoration:underline}'
+  ,'.dshwv-accpick:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
+  ,'.dshwv-accpick[aria-current="true"]{font-weight:700;text-decoration:underline}'
+  ,'.dshwv-accpick[aria-current="true"]::after{content:"✓";flex:0 0 auto;margin-left:4px;font-size:10px}'
 ].join('\n')
 
 // ===== 主题引擎（运行时换肤；四套：大肥鱼 DeepSeek / 小克 Claude / 小龙娘 Codex / 哈基米 Gemini）=====
@@ -5134,6 +5139,97 @@ function apiUsageSourceLabel(src) {
   if (s === 'legacy') return '旧版记录 · 未校正'
   return ''
 }
+// —— 余额气泡的当前账户（localStorage 只存账户 id，不碰用户保存的气泡/主题配置）——
+var ACCOUNT_STORAGE_KEY = 'dshw-account'
+var dshwAccountId = ''
+var apiModelsLoadFailed = false
+try { dshwAccountId = String(localStorage.getItem(ACCOUNT_STORAGE_KEY) || '') } catch (err) { dshwAccountId = '' }
+if (dshwAccountId === 'deepseek') dshwAccountId = ''
+function dshwAccountModel() {
+  if (!dshwAccountId || !apiModelsLoaded) return null
+  return apiModelById(dshwAccountId)
+}
+function dshwAccountActive() {
+  if (!dshwAccountId) return false
+  return !apiModelsLoaded || !!dshwAccountModel()
+}
+function dshwAccountAmountText() {
+  if (apiModelsLoadFailed) return '--'
+  if (!apiModelsLoaded) return '…'
+  var m = dshwAccountModel()
+  if (!m) return '—'
+  if (m.error) return '--'
+  if (m.balanceMode === 'events' || m.hasBalanceApi === false) return '—'
+  if (m.balance === null || m.balance === undefined || m.balance === '') return '—'
+  var n = Number(m.balance)
+  if (!isFinite(n)) return '—'
+  return apiFmtMoney(n, m.currency)
+}
+function dshwAccountTodayText() {
+  if (!apiModelsLoaded) return '--'
+  if (apiModelsLoadFailed) return '--'
+  var m = dshwAccountModel()
+  if (!m) return '--'
+  if (m.error) return '--'
+  var t = m.todayUsage
+  if (t === null || t === undefined || t === '' || !isFinite(Number(t))) return '--'
+  var cur = apiTodayCur(m)
+  return apiFmtMoney(Number(t), cur)
+}
+function dshwAccountLabel() {
+  if (!dshwAccountActive()) return 'DeepSeek 余额'
+  var m = dshwAccountModel()
+  return (m && m.name ? String(m.name) : '') + '余额'
+}
+function dshwAccountMarkRows() {
+  try {
+    var els = document.querySelectorAll('.dshwv-accpick[data-account-id]')
+    for (var i = 0; i < els.length; i++) {
+      var id = els[i].getAttribute('data-account-id')
+      var cur = id === 'deepseek' ? dshwAccountId === '' : dshwAccountId === id
+      els[i].setAttribute('aria-current', cur ? 'true' : 'false')
+    }
+  } catch (err) {}
+}
+function dshwAccountPick(am) {
+  if (!am) return
+  if (am.setupSta1n) { try { openApiModelPanel(null) } catch (err) {} ; return }
+  var id = (am.id === 'deepseek' && am.builtin === true) ? '' : String(am.id || '')
+  if (!id && !(am.id === 'deepseek' && am.builtin === true)) return
+  dshwAccountId = id
+  shown = null
+  try {
+    if (id) localStorage.setItem(ACCOUNT_STORAGE_KEY, id)
+    else localStorage.removeItem(ACCOUNT_STORAGE_KEY)
+  } catch (err) {}
+  if (!id) { try { dshwvSetTheme('ds', { silent: true }) } catch (err) {} }
+  try { closeMenu() } catch (err) {}
+  try { render() } catch (err) {}
+  dshwAccountMarkRows()
+  // 账户切换的第一泡固定展示余额/今日已用（不依赖用户保存序列的第一项是否为随机台词）
+  try {
+    bubbleRoundOn = true
+    // 当前这泡等价于序列第 1 项（bubbleShowSeqNext 会把下标推到 1），之后点角色仍走原有随机台词
+    bubbleSeqIdx = 1
+    sceneOpen('normal', bubbleRenderDefault, BUBBLE_MS)
+  } catch (err) {}
+}
+// 模型列表回来后再核对记忆的账户：已被删除则回退 DeepSeek（内置），不串用别的账户数据。
+function dshwAccountSync(redraw) {
+  if (!apiModelsLoaded) return
+  if (dshwAccountId && !apiModelById(dshwAccountId)) {
+    dshwAccountId = ''
+    shown = null
+    try { localStorage.removeItem(ACCOUNT_STORAGE_KEY) } catch (err) {}
+    try { dshwvSetTheme('ds', { silent: true }) } catch (err) {}
+  }
+  try { render() } catch (err) {}
+  dshwAccountMarkRows()
+  if (redraw && bubbleShown && bubbleScene && bubbleScene.kind === 'custom' && typeof bubbleRowsTo === 'function') {
+    // 只有模块化自定义泡泡由 bubbleRenderModules 设了 bubbleLiveMods；普通三行泡泡不拿旧模块重画
+    try { if (bubbleLiveMods) bubbleRowsTo(textBox, bubbleLiveMods) } catch (err) {}
+  }
+}
 // 模型列表加载：并发合并 + 失败退避重试 + 失败态可重试。
 // 背景：重启 dsh web 后，浏览器连接池里指向旧实例的连接会立刻失败（一次），
 // 旧实现失败后既不重试、也不重绘，界面就一直停在「加载中」直到手动刷新页面。
@@ -5166,8 +5262,10 @@ function apiModelsFetch(tries) {
         apiModels = d.models
         apiTemplates = Array.isArray(d.templates) ? d.templates : []
         apiModelsLoaded = true
+        apiModelsLoadFailed = false
         apiModelsError = ''
         apiModelsLoading = false
+        try { dshwAccountSync(true) } catch (err) {}
         try { runApiModelAlerts() } catch (err) {}
         // 首次加载成功：把还停在「加载中」的面板/模块调色板重绘掉。
         // 注意模型列表在「静态区」里（buildUsageSubShell 只建一次），
@@ -5180,7 +5278,9 @@ function apiModelsFetch(tries) {
         return
       }
       apiModelsLoading = false
+      apiModelsLoadFailed = true
       apiModelsError = '加载失败（点重试）'
+      try { dshwAccountSync(false) } catch (err) {}
       apiModelsFlushWaiters()
     })
     .catch(function () {
@@ -5189,7 +5289,9 @@ function apiModelsFetch(tries) {
         return
       }
       apiModelsLoading = false
+      apiModelsLoadFailed = true
       apiModelsError = '加载失败（点重试）'
+      try { dshwAccountSync(false) } catch (err) {}
       apiModelsFlushWaiters()
     })
 }
@@ -5206,6 +5308,7 @@ function postApiModels(body, cb) {
     .then(function (d) {
       if (d && Array.isArray(d.models)) {
         apiModels = d.models
+        try { apiModelsLoadFailed = false; apiModelsLoaded = true; dshwAccountSync(true) } catch (err) {}
         // 保存时服务端已返回新模型的提醒设置，无需等下一次加载。
         if (d.ok && d.id && usageSet) {
           var added = apiModelById(d.id)
@@ -5941,8 +6044,18 @@ function buildUsageSettingsArea() {
     r.style.display = 'grid'
     r.style.gridTemplateColumns = 'minmax(0, 1fr) auto'
     r.style.rowGap = '0'
-    var n = mkScrollCell(am.builtin ? (am.name + '（内置）') : am.name, 'dshwv-usage-model', { flex: '0 0 70px', boxSizing: 'border-box' })
-    n.title = am.setupSta1n ? am.name : am.id + (am.keyRef ? ' · ' + am.keyRef : '')
+    var pick = document.createElement('button')
+    pick.type = 'button'
+    pick.className = 'dshwv-accpick dshwv-usage-model dshwv-marq'
+    pick.style.flex = '0 0 70px'
+    pick.style.boxSizing = 'border-box'
+    if (!am.setupSta1n) pick.setAttribute('data-account-id', (am.id === 'deepseek' && am.builtin === true) ? 'deepseek' : String(am.id || ''))
+    var pickLabel = document.createElement('span')
+    pickLabel.textContent = am.builtin ? (am.name + '（内置）') : am.name
+    pick.appendChild(pickLabel)
+    pick.title = (am.setupSta1n ? '配置 ' + am.name : (am.id === 'deepseek' && am.builtin === true ? '切换到 DeepSeek（内置）' : '点名称立即查看 ' + am.name + ' 余额')) + (am.setupSta1n ? '' : ' · ' + am.id + (am.keyRef ? ' · ' + am.keyRef : ''))
+    pick.addEventListener('click', function (e) { e.stopPropagation(); try { dshwAccountPick(am) } catch (err) {} })
+    var n = pick
     r.appendChild(n)
     // 内容列：占满剩余宽度，超出同样悬浮滚动
     var qOn = !!(am.quota && am.quota.on)
@@ -5967,6 +6080,7 @@ function buildUsageSettingsArea() {
     r.appendChild(btn)
     usagePanel.appendChild(r)
   })
+  dshwAccountMarkRows()
   var addRow = document.createElement('div')
   addRow.className = 'dshwv-menu-row' // 与主菜单「资源管理」行同款
   addRow.style.margin = '5px 0'
@@ -14934,7 +15048,7 @@ function restoreBubbleLines() {
   // 后续 setHint 首次直写分支不碰 opacity → 今日已用整行透明消失。
   labelEl.style.display = ''
   labelEl.className = 'dshwv-label'
-  labelEl.textContent = 'DeepSeek 余额'
+  labelEl.textContent = dshwAccountLabel()
   labelEl.style.color = ''
   labelEl.style.opacity = ''
   amountEl.style.display = ''
@@ -18144,6 +18258,13 @@ function bubbleShowSeqNext() {
     }
     applyBubbleFrameFor(frameCtx)
   } catch (err) {}
+  // 旧版首次点击可能写死了某个站点。只在显示时接管这一泡，不改已保存的模块或后续台词。
+  if (bubbleSeqIdx === 1 && (dshwAccountActive() || (item.modules || []).some(function (m) {
+    return m && m.modelId && (m.type === 'balance' || m.type === 'today')
+  }))) {
+    sceneOpen('normal', bubbleRenderDefault, BUBBLE_MS)
+    return
+  }
   if (item.kind === 'random') {
     var lines = pickRandomLines()
     bubbleRandomLines = lines
@@ -18167,23 +18288,26 @@ function bubbleModuleFontU(level) {
   return Math.round(40 + (n - 1) * 200 / 49)
 }
 function bubbleAmountText() {
+  if (dshwAccountActive()) return dshwAccountAmountText()
   var v = shown !== null ? shown : (state.balance !== null ? state.balance : null)
   if (v === null) return '…'
   return fmt(v, state.currency)
 }
 function bubbleTodayText() {
-  return (state.usageLabel || '今日已用') + ' ' + (state.todayUsage !== null && state.todayUsage !== undefined ? fmt(state.todayUsage, state.todayUsageCurrency || state.currency) : '--')
+  return '今日已用 ' + (dshwAccountActive() ? dshwAccountTodayText() : (state.todayUsage !== null && state.todayUsage !== undefined ? fmt(state.todayUsage, state.todayUsageCurrency || state.currency) : '--'))
 }
 // v782：赠金 / 充值余额两个数值模块的取数（与「总余额(充值金额+赠金)」同源：宿主余额返回体）。
 //   ⚠️ 两个数字**可能拿不到**（厂商没有该字段、或未登录账号）⇒ 显示 `—`，**不显示 0**
 //   —— 0 的意思是"确实没有了"，与"读不到"是两件事（记账也依赖这个区分）。
 function bubbleBonusText() {
   var v = state.bonusBalance
+  if (dshwAccountActive()) return '—'
   if (v === null || v === undefined || !isFinite(Number(v))) return '—'
   return fmt(Number(v), state.currency)
 }
 function bubbleRechargeText() {
   var v = state.rechargeBalance
+  if (dshwAccountActive()) return '—'
   if (v === null || v === undefined || !isFinite(Number(v))) return '—'
   return fmt(Number(v), state.currency)
 }
@@ -18563,7 +18687,7 @@ function bubbleContentTokenMap(m) {
     // v782：充值余额模块（{recharge_ds}）。
     map['recharge_ds'] = bubbleRechargeText()
   } else if (m.type === 'today') {
-    v = (state.todayUsage !== null && state.todayUsage !== undefined ? fmt(state.todayUsage, state.todayUsageCurrency || state.currency) : '--')
+    v = dshwAccountActive() ? dshwAccountTodayText() : (state.todayUsage !== null && state.todayUsage !== undefined ? fmt(state.todayUsage, state.todayUsageCurrency || state.currency) : '--')
     map['expense_ds'] = v
   } else if (m.type === 'session') {
     // v768：对话名模块 —— {session} = 当前对话标题（按模块的「保留长度」截断）
@@ -19055,11 +19179,14 @@ function bubbleRowContentOf(mod) {
     var bv = bubbleIsModelMod(mod) ? apiModelBalanceText(mod.modelId) : bubbleAmountText()
     return { txt: bubbleContentText(mod, bv), line: null }
   }
+  if (mod.type === 'text' && dshwAccountActive() && String(mod.text || '').replace(/\s+/g, ' ').trim() === 'DeepSeek 余额') {
+    return { txt: dshwAccountLabel(), line: null }
+  }
   // v782：赠金 / 充值余额两个数值模块（与「总余额(充值金额+赠金)」并列，取不到数时自动文案是 —）
   if (mod.type === 'bonus') return { txt: bubbleContentText(mod, bubbleBonusText()), line: null }
   if (mod.type === 'recharge') return { txt: bubbleContentText(mod, bubbleRechargeText()), line: null }
   if (mod.type === 'today') {
-    var tv2 = bubbleIsModelMod(mod) ? apiModelTodayText(mod.modelId) : (state.todayUsage !== null && state.todayUsage !== undefined ? fmt(state.todayUsage, state.todayUsageCurrency || state.currency) : '--')
+    var tv2 = bubbleIsModelMod(mod) ? apiModelTodayText(mod.modelId) : (dshwAccountActive() ? dshwAccountTodayText() : (state.todayUsage !== null && state.todayUsage !== undefined ? fmt(state.todayUsage, state.todayUsageCurrency || state.currency) : '--'))
     return { txt: bubbleContentText(mod, '今日已用 ' + tv2), line: null }
   }
   if (mod.type === 'session') {
@@ -19890,6 +20017,8 @@ function fmt(balance, currency) {
 function animateAmount(from, to, currency, duration) {
   // 消耗金额泡泡显示期间，余额数字滚动不触碰金额行
   if (costBubbleActive) return
+  // 选中自定义账户时，角色气泡由该账户数据直接渲染，不让 DeepSeek 余额动画串写
+  if (dshwAccountActive()) return
   if (animId) cancelAnimationFrame(animId)
   if (from === null || !isFinite(from)) from = to
   if (from === to) {
@@ -19899,6 +20028,7 @@ function animateAmount(from, to, currency, duration) {
   }
   var startTime = null
   function step(ts) {
+    if (dshwAccountActive()) { animId = null; return }
     // 帧级保护：成本泡泡出现后立即停止滚动，避免后续帧把余额写进金额行
     if (costBubbleActive) {
       animId = null
@@ -19923,7 +20053,10 @@ function render() {
   // 消耗金额泡泡显示期间，余额渲染不覆盖其内容（金额行/标题行/提示行）
   if (costBubbleActive) return
   var amount, hint
-  if (state.status === 'error') {
+  if (dshwAccountActive()) {
+    amount = dshwAccountAmountText()
+    hint = apiModelsLoaded ? ('今日已用 ' + dshwAccountTodayText()) : (apiModelsLoadFailed ? '加载失败 · 点击重试' : '加载中…')
+  } else if (state.status === 'error') {
     amount = shown !== null ? fmt(shown, state.currency) : '--'
     hint = state.message ? state.message.slice(0, 14) : '获取失败 · 点击重试'
   } else if (state.balance === null) {
@@ -19938,6 +20071,9 @@ function render() {
     applyBubbleLines(bubbleRandomLines)
   } else {
     setHint(hint)
+  }
+  if (!bubbleRandomActive) {
+    try { labelEl.textContent = dshwAccountLabel() } catch (err) {}
   }
   // 注意:不在泡泡显示期间整泡重绘(内容在用户观看时保持稳定);
   // 数值/峰谷等更新由“泡泡消失→下一次显示”时的渲染自然采用最新 state
