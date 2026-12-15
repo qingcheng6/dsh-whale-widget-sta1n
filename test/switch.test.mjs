@@ -43,6 +43,25 @@ const bubbleFns = ['bubbleAmountText', 'bubbleTodayText', 'bubbleBonusText', 'bu
 function makeEnv(initial, extra = {}) {
   const calls = []
   const els = []
+  // 可推进的时钟：验证 250ms 内只更新时间线，不提前关菜单/弹余额。
+  let now = 0
+  let nextTimer = 1
+  const timers = new Map()
+  const clock = {
+    advance(ms) {
+      const end = now + ms
+      while (true) {
+        const due = [...timers.entries()].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0]
+        if (!due) break
+        const [id, t] = due
+        timers.delete(id)
+        now = t.at
+        t.fn()
+      }
+      now = end
+    },
+    pending() { return timers.size },
+  }
   class El {
     constructor(tag) {
       this.tagName = tag.toUpperCase()
@@ -60,9 +79,11 @@ function makeEnv(initial, extra = {}) {
       els.push(this)
     }
     appendChild(c) { this.children.push(c); c.parentNode = this; return c }
+    removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) { this.children.splice(i, 1); c.parentNode = null } return c }
     addEventListener(type, cb) { (this.handlers[type] ||= []).push(cb) }
     setAttribute(k, v) { this.attrs[k] = String(v) }
     getAttribute(k) { return k in this.attrs ? this.attrs[k] : null }
+    getBoundingClientRect() { return { left: 0, top: 0, right: 100, bottom: 34, width: 100, height: 34 } }
     fire(type, ev = {}) { for (const cb of this.handlers[type] || []) cb({ stopPropagation() {}, preventDefault() {}, target: this, ...ev }) }
     all() { return this.children.flatMap(c => [c, ...c.all()]) }
   }
@@ -76,6 +97,9 @@ function makeEnv(initial, extra = {}) {
   }
   const panel = new El('div')
   const ctx = {
+    setTimeout(fn, ms) { const id = nextTimer++; timers.set(id, { fn, at: now + Number(ms || 0) }); return id },
+    clearTimeout(id) { timers.delete(id) },
+    matchMedia: (q) => ({ matches: q.includes('prefers-reduced-motion') && !!extra.reducedMotion }),
     localStorage: storage(initial),
     apiModels: JSON.parse(JSON.stringify(models)),
     apiTemplates: [],
@@ -115,7 +139,7 @@ function makeEnv(initial, extra = {}) {
   vm.runInContext(between('// —— 余额气泡的当前账户', '// 模型列表回来后再核对记忆的账户'), ctx)
   vm.runInContext([...displayFns, ...bubbleFns].map(fn).join('\n'), ctx)
   vm.runInContext(fn('bubbleShowSeqNext'), ctx)
-  return { ctx, calls, panel, document, els }
+  return { ctx, calls, panel, document, els, clock }
 }
 
 test('default is DeepSeek official CNY; switch shows each account own balance/today and currency', () => {
@@ -167,11 +191,16 @@ test('errors and missing data never show zero or another account', () => {
   assert.equal(ctx.dshwAccountTodayText(), '--')
 })
 
-test('picking closes menu immediately, opens balance bubble, restores DeepSeek theme only for builtin, persists; adding/deleting accounts', () => {
+test('picking marks selection now, keeps menu open and shows balance bubble after 250ms, restores theme only for builtin, persists; adding/deleting', () => {
   const first = makeEnv()
   assert.deepEqual(first.calls, [])
   first.ctx.dshwAccountPick(first.ctx.apiModelById('sta1n'))
-  assert.ok(first.calls.some(c => c[0] === 'closeMenu'))
+  assert.ok(!first.calls.some(c => c[0] === 'closeMenu'), 'menu stays visible while color/ring animate')
+  assert.ok(!first.calls.some(c => c[0] === 'scene'), 'no bubble before feedback')
+  first.clock.advance(249)
+  assert.ok(!first.calls.some(c => c[0] === 'closeMenu'))
+  first.clock.advance(1)
+  assert.ok(!first.calls.some(c => c[0] === 'closeMenu'))
   assert.ok(first.calls.some(c => c[0] === 'scene' && c[1] === 'custom'))
   assert.ok(first.calls.some(c => c[0] === 'modules' && c[1][0].type === 'balance'))
   assert.ok(!first.calls.some(c => c[0] === 'default'), 'account balance uses module renderer, not legacy three-line renderer')
@@ -188,6 +217,7 @@ test('picking closes menu immediately, opens balance bubble, restores DeepSeek t
 
   // 点 DeepSeek（内置）：清掉记忆、恢复 ds 主题，回到官方人民币
   reloaded.ctx.dshwAccountPick(reloaded.ctx.apiModelById('deepseek'))
+  reloaded.clock.advance(250)
   assert.equal(reloaded.ctx.dshwAccountId, '')
   assert.equal(reloaded.ctx.localStorage.getItem('dshw-account'), null)
   assert.ok(reloaded.calls.some(c => c[0] === 'theme' && c[1] === 'ds' && c[2] === true))
@@ -214,7 +244,7 @@ test('unconfigured STA1N name opens its configuration without selecting it', () 
 })
 
 test('ledger names are native buttons with aria-current; settings button stays independent', () => {
-  const { ctx, calls, panel, createElement } = makeEnv()
+  const { ctx, calls, panel, createElement, clock } = makeEnv()
   const buildSrc = fn('buildUsageSettingsArea')
   vm.runInContext(buildSrc, ctx)
   // Simulate an unconfigured STA1N entry as rows are built by the real function.
@@ -230,6 +260,7 @@ test('ledger names are native buttons with aria-current; settings button stays i
     assert.equal(names.length, 1)
     const name = names[0]
     assert.equal(name.tagName, 'BUTTON', 'native button is keyboard focusable/activatable')
+    assert.equal(row.children.length, 2, 'only account and settings')
     assert.equal(name.type, 'button')
     assert.ok(!name.disabled)
     if (name.attrs['data-account-id'] !== undefined) assert.equal(name.attrs['aria-current'], rowOf('DeepSeek') === row ? 'true' : 'false')
@@ -239,12 +270,14 @@ test('ledger names are native buttons with aria-current; settings button stays i
   // 默认 DeepSeek（内置）是可识别的当前项
   assert.equal(buttonsOf(rowOf('DeepSeek'))[0].attrs['aria-current'], 'true')
 
-  // Click STA1N name → menu closes immediately, STA1N becomes current, no settings menu opens.
+  // Click STA1N name → menu stays open, STA1N becomes current, no settings menu opens.
   const sta = rowOf('STA1N 中转站') ? buttonsOf(rowOf('STA1N 中转站')).find(b => b.title.includes('立即查看')) : null
   assert.ok(sta)
   sta.fire('click')
   assert.equal(ctx.dshwAccountId, 'sta1n')
-  assert.ok(calls.some(c => c[0] === 'closeMenu'))
+  assert.ok(!calls.some(c => c[0] === 'closeMenu'), 'selection paints in place')
+  clock.advance(250)
+  assert.ok(!calls.some(c => c[0] === 'closeMenu'))
   assert.ok(!calls.some(c => c[0] === 'modelMenu'))
   assert.equal(sta.attrs['aria-current'], 'true')
   const deepseekButtons = buttonsOf(rowOf('DeepSeek'))
@@ -275,6 +308,74 @@ test('ledger names are native buttons with aria-current; settings button stays i
   usdSettings.fire('click')
   assert.deepEqual(calls.slice(before2), [['modelMenu', 'usd']])
   assert.equal(ctx.dshwAccountId, 'sta1n', 'opening settings does not change the selected account')
+
+  // 用真实构建函数重测一次完整交互：圆点、全行按钮、点击涟漪与失败后不弹旧余额。
+  const env = makeEnv()
+  vm.runInContext(buildSrc, env.ctx)
+  env.ctx.buildUsageSettingsArea()
+  const built = env.panel.all().filter(e => e.tagName === 'BUTTON' && e.className.split(/\s+/).includes('dshwv-accpick'))
+  const names = built.filter(b => b.getAttribute('data-account-id') !== null)
+  assert.equal(names.length, 7, 'all configured account names are buttons')
+  assert.ok(names.every(b => b.children.some(c => c.className === 'dshwv-accring' && c.attrs['aria-hidden'] === 'true'), 'each has an empty decorative ring'))
+  const usd = names.find(b => b.attrs['data-account-id'] === 'usd')
+  for (const cb of usd.handlers.pointerdown || []) cb({ clientX: 20, clientY: 10 })
+  const ripple = usd.children.find(c => c.className === 'dshwv-accripple')
+  assert.ok(ripple, 'pressing draws a ripple inside the button')
+  usd.fire('click')
+  assert.equal(env.ctx.dshwAccountId, 'usd')
+  assert.equal(env.calls.length, 0, 'no callback fires before feedback is visible')
+  env.clock.advance(300)
+  assert.ok(!env.calls.some(c => c[0] === 'closeMenu'))
+  assert.ok(env.calls.some(c => c[0] === 'modules'))
+  assert.equal(ripple.parentNode, null, 'ripple node removed after animation')
+})
+
+test('rapid switching is last-write-wins: one timer, no stale close/bubble from the earlier account', () => {
+  const env = makeEnv()
+  const { ctx, calls } = env
+  ctx.dshwAccountPick(ctx.apiModelById('sta1n'))
+  env.clock.advance(100)
+  ctx.dshwAccountPick(ctx.apiModelById('usd'))
+  assert.equal(env.clock.pending(), 1, 'earlier timer was cancelled')
+  env.clock.advance(150)
+  assert.equal(calls.length, 0, 'first timer at +250ms must not render STA1N')
+  env.clock.advance(100)
+  assert.equal(ctx.dshwAccountId, 'usd')
+  assert.equal(calls.filter(c => c[0] === 'closeMenu').length, 0)
+  assert.equal(calls.filter(c => c[0] === 'scene').length, 1)
+  assert.equal(calls.filter(c => c[0] === 'modules').length, 1)
+  assert.equal(ctx.bubbleRowContentOf({ type: 'balance' }).txt, '$ 12.30')
+  assert.equal(env.clock.pending(), 0)
+  // 点击未配置 STA1N 打开配置不能抢占选择；再点配置入口也不会留下旧切换回调。
+  ctx.dshwAccountPick(ctx.apiModelById('cny'))
+  ctx.dshwAccountPick({ name: 'STA1N 中转站', setupSta1n: true })
+  env.clock.advance(500)
+  assert.equal(ctx.dshwAccountId, 'cny')
+  assert.equal(calls.filter(c => c[0] === 'closeMenu').length, 0, 'stale pending selection is void once setup opens')
+  assert.ok(calls.some(c => c[0] === 'modelPanel'))
+})
+
+test('reduced motion skips delay; CSS defines theme color and white ring, 30px radius-8, scoped transitions, no global all', () => {
+  const env = makeEnv({}, { reducedMotion: true })
+  env.ctx.dshwAccountPick(env.ctx.apiModelById('usd'))
+  assert.ok(!env.calls.some(c => c[0] === 'closeMenu'))
+  assert.ok(env.calls.some(c => c[0] === 'modules'))
+  assert.equal(env.calls.filter(c => c[0] === 'scene').length, 1)
+  assert.equal(env.clock.pending(), 0)
+  const style = between("'.dshwv-accpick{position:relative", '// ===== 主题引擎')
+  assert.match(style, /height:30px/)
+  assert.match(style, /border-radius:8px/)
+  assert.match(style, /background:#203170;color:#fff/)
+  assert.match(style, /dshwv-accpick\[aria-current="true"\] \.dshwv-accring\{[^}]*background:#fff/)
+  assert.match(style, /transition:background-color \.25s ease,color \.25s ease/)
+  assert.match(style, /@media \(prefers-reduced-motion:reduce\)/)
+  assert.ok(!/transition\s*:\s*all/i.test(style))
+  assert.ok(!style.includes('✓'), 'old underline/check is gone')
+  // 流光、气泡等原有 transform/animation 不由新规则覆盖。
+  assert.ok(!/\.dshwv-trow|\.dshwv-pop|\.dshwv-bubcard/.test(style))
+  for (const rule of between('.dshwv-resempty{', '.dshwv-accpick{').split('\n')) {
+    assert.ok(!/transition:|animation:/.test(rule), 'palette/flow rules untouched: ' + rule.slice(0, 60))
+  }
 })
 
 test('a saved relay binding cannot override the first balance bubble or replace later lines', () => {
@@ -309,6 +410,7 @@ test('no balance layout falls back to BUBBLE_DEFAULT_ITEMS[0]; account pick and 
   const fallback = [{ kind: 'custom', modules: [{ type: 'text', text: 'STA1N 余额' }, { type: 'today', modelId: 'old', tpl: '{today}' }] }]
   const first = makeEnv({}, { bubbleSeq: fallback })
   first.ctx.dshwAccountPick(first.ctx.apiModelById('sta1n'))
+  first.clock.advance(250)
   assert.ok(first.calls.some(c => c[0] === 'modules' && c[1].some(m => m.type === 'balance' && m.rgb === 'indigo')))
   assert.ok(!first.calls.some(c => c[0] === 'default'))
   // 重载：从同一个存储恢复账户，点角色的首次气泡仍走模块链
@@ -319,6 +421,7 @@ test('no balance layout falls back to BUBBLE_DEFAULT_ITEMS[0]; account pick and 
   // 内置 DeepSeek 也走同一链，且恢复 ds 主题但不动保存的气泡
   const ds = makeEnv({}, { bubbleSeq: fallback, dshwvThemeId: () => 'gpt' })
   ds.ctx.dshwAccountPick(ds.ctx.apiModelById('deepseek'))
+  ds.clock.advance(250)
   assert.ok(ds.calls.some(c => c[0] === 'theme' && c[1] === 'ds'))
   assert.ok(ds.calls.some(c => c[0] === 'scene' && c[1] === 'custom'))
   assert.ok(!ds.calls.some(c => c[0] === 'default'))

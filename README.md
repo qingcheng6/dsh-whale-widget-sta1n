@@ -1,6 +1,6 @@
 # 小鲸鱼记账挂件 · STA1N 版
 
-在 DeepSeek Harness 的聊天窗口里，点一下右下角的角色看余额，打开记账面板就能一起看 **DeepSeek 官方账户和多个 New API 中转站**。
+在 DeepSeek Harness 的聊天窗口里，点一下右下角的角色看余额，打开记账面板就能切换 **DeepSeek 官方账户和多个 New API 中转站**。
 
 ![大肥鱼（DeepSeek）显示曲奇余额，哈基米（Gemini）、小龙娘（Codex）和小克（Claude）分别展示内置台词](docs/widget-preview.png)
 
@@ -35,9 +35,9 @@ dsh plugin --profile web add github:qingcheng6/dsh-whale-widget-sta1n
 
 ## 填一个 API key，接入 STA1N
 
-打开 **挂件菜单 → 小鲸鱼记账 → STA1N 中转站 → 设置**，填入 STA1N 的 API key，点 **保存**。首次使用会显示「待设置 API key」，已配置的站点会显示余额和今日用量。
+打开 **挂件菜单 → 小鲸鱼记账 → STA1N 中转站 → 设置**，填入 STA1N 的 API key，点 **保存**。保存后点账户名，余额和今日用量会出现在气泡里。
 
-![首次打开、填写 API key、保存后并排查看人民币和曲奇余额](docs/setup.png)
+![四套主题的账户切换菜单，选中的账户以主题色和白点标记](docs/setup.png)
 
 **新增模型（自定义 API）** 也会优先选中 STA1N，默认使用曲奇 🍪，10 🍪 = 1 元。DeepSeek 官方账户保留原币种。要再接一个站点，选择 **New API / OpenAI 兼容中转站**，填入该站的地址和独立密钥。请先核对[接口与计费单位](docs/安装与配置指南.md#其他-new-api-中转站)。
 
@@ -45,7 +45,7 @@ dsh plugin --profile web add github:qingcheng6/dsh-whale-widget-sta1n
 
 首次使用时，气泡显示 **DeepSeek（内置）** 的人民币余额。配置好 API key 后，回到 **小鲸鱼记账**，直接点 **STA1N 中转站** 看 🍪 余额和今日用量。点 **DeepSeek（内置）** 即可切回人民币和大肥鱼（DeepSeek）主题。
 
-**点名称切换，点设置改配置。** 无需手动编辑气泡。官方余额和中转站余额共用四套主题的流光字体、气泡框和峰谷倒计时。曲奇符号保持原色，紧贴金额。
+**点名称切换，点设置改配置。** 切换后菜单保持打开，选中项会亮起当前主题色和白点。 无需手动编辑气泡。官方余额和中转站余额共用四套主题的流光字体、气泡框和峰谷倒计时。曲奇符号保持原色，紧贴金额。
 
 ![四套主题的余额气泡，分别展示 DeepSeek 人民币和 STA1N 曲奇示例金额](docs/balance-themes.png)
 

@@ -1297,11 +1297,27 @@ var css = [
   '.dshwv-resimp{flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:5px;background:rgba(32,49,112,.08);color:#203170;font-size:11px;padding:1px 9px;cursor:pointer}',
   '.dshwv-resimp:hover{background:rgba(32,49,112,.16)}',
   '.dshwv-resempty{color:#9fb0d9;font-size:12px;padding:2px 6px}'
-  ,'.dshwv-accpick{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left;display:inline-flex;align-items:center;min-width:0;max-width:100%;cursor:pointer;border-radius:4px}'
-  ,'.dshwv-accpick:hover{text-decoration:underline}'
-  ,'.dshwv-accpick:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
-  ,'.dshwv-accpick[aria-current="true"]{font-weight:700;text-decoration:underline}'
-  ,'.dshwv-accpick[aria-current="true"]::after{content:"✓";flex:0 0 auto;margin-left:4px;font-size:10px}'
+  ,'.dshwv-accpick{position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:30px;min-width:0;margin:0;padding:0 10px;border:0;border-radius:8px;background:#fff;color:#203170;font:inherit;font-size:12px;font-weight:700;line-height:1.2;letter-spacing:.1px;text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .25s ease,color .25s ease,box-shadow .25s ease,filter .16s ease}'
+  ,'.dshwv-accpick:hover{text-decoration:none;background:rgba(32,49,112,.08)}'
+  ,'.dshwv-accpick:focus-visible{outline:2px solid #203170;outline-offset:2px}'
+  ,'.dshwv-accpick:active{filter:brightness(.96);box-shadow:inset 0 1px 3px rgba(15,25,60,.14)}'
+  ,'.dshwv-accpick>span:first-child{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  ,'.dshwv-accpick[aria-current="true"]{background:#203170;color:#fff;font-weight:700;text-decoration:none;box-shadow:0 2px 7px rgba(32,49,112,.24)}'
+  ,'.dshwv-accpick[aria-current="true"]:hover{background:#203170}'
+  ,'.dshwv-accpick[aria-current="true"]::after{content:none;display:none}'
+  ,'.dshwv-accring{position:relative;z-index:1;flex:0 0 auto;box-sizing:border-box;width:12px;height:12px;border:1.25px solid rgba(32,49,112,.28);border-radius:50%;background:transparent;transition:background-color .25s ease,border-color .25s ease,transform .25s cubic-bezier(.34,1.45,.64,1)}'
+  ,'.dshwv-accpick[aria-current="true"] .dshwv-accring{border-color:#fff;background:#fff;transform:scale(1.06)}'
+  ,'.dshwv-accpick[aria-current="true"]:active .dshwv-accring{transform:scale(.86)}'
+  ,'@keyframes dshwvAccRipple{0%{opacity:.9;transform:scale(.12)}70%{opacity:.35}100%{opacity:0;transform:scale(1)}}'
+  ,'.dshwv-accripple{position:absolute;z-index:0;border-radius:50%;pointer-events:none;background:rgba(32,49,112,.2);transform:scale(0);animation:dshwvAccRipple .28s ease-out forwards}'
+  ,'.dshwv-accpick[aria-current="true"] .dshwv-accripple{background:rgba(255,255,255,.3)}'
+  ,'@media (prefers-reduced-motion:no-preference){:is(.dshwv-audiomask,.dshwv-cropmask,.dshwv-gifmask,.dshwv-confirmmask,.dshwv-snapmask,.dshwv-bubmask,.dshwv-framemask,.dshwv-usage-mask,.dshwv-resmask,.dshwv-custmenu,.dshwv-fontmenu,.dshwv-qcolmenu,.dshwv-framemenu,.dshwv-linepanel,.dshwv-usagepanel){transition:opacity .16s ease-out}@starting-style{:is(.dshwv-audiomask,.dshwv-cropmask,.dshwv-gifmask,.dshwv-confirmmask,.dshwv-snapmask,.dshwv-bubmask,.dshwv-framemask,.dshwv-usage-mask,.dshwv-resmask,.dshwv-custmenu,.dshwv-fontmenu,.dshwv-qcolmenu,.dshwv-framemenu,.dshwv-linepanel,.dshwv-usagepanel){opacity:0}}}'
+  // 其余菜单的入场仅过渡 opacity（@starting-style），不重写它们已有的 transform / animation。
+  ,'.dshwv-rgbmenu.dshwv-rgbopen{transition:opacity .16s ease-out}'
+  ,'@starting-style{.dshwv-rgbmenu.dshwv-rgbopen{opacity:0}}'
+  ,'.dshwv-roleimport,.dshwv-palchip,.dshwv-paladd,.dshwv-resimp,.dshwv-resdel,.dshwv-resplay,.dshwv-ficonbtn{transition:background-color .16s ease,border-color .16s ease,color .16s ease,filter .16s ease}'
+  ,'.dshwv-roleimport:active,.dshwv-palchip:active,.dshwv-paladd:active,.dshwv-resimp:active,.dshwv-resdel:active,.dshwv-resplay:active,.dshwv-ficonbtn:active{filter:brightness(.9)}'
+  ,'@media (prefers-reduced-motion:reduce){.dshwv-accpick,.dshwv-accring{transition:none}.dshwv-accripple{display:none;animation:none}.dshwv-rgbmenu.dshwv-rgbopen{transition:none}.dshwv-roleimport,.dshwv-palchip,.dshwv-paladd,.dshwv-resimp,.dshwv-resdel,.dshwv-resplay,.dshwv-ficonbtn{transition:none}}'
 ].join('\n')
 
 // ===== 主题引擎（运行时换肤；四套：大肥鱼 DeepSeek / 小克 Claude / 小龙娘 Codex / 哈基米 Gemini）=====
@@ -2833,6 +2849,7 @@ function showUsageSub() {
   }, 10000)
 }
 function hideUsageSub() {
+  cancelAccountTransition()
   if (usageRefreshTimer) { clearInterval(usageRefreshTimer); usageRefreshTimer = null }
   if (usageHideTimer) { clearTimeout(usageHideTimer); usageHideTimer = null }
   if (usageShowTimer) { clearTimeout(usageShowTimer); usageShowTimer = null }
@@ -5234,9 +5251,19 @@ function bubbleAccountFirstModules(step) {
   }
   return mods
 }
+function cancelAccountTransition() {
+  if (!dshwAccountPick.timer) return
+  clearTimeout(dshwAccountPick.timer)
+  dshwAccountPick.timer = null
+  dshwAccountPick.seq++
+}
 function dshwAccountPick(am) {
   if (!am) return
-  if (am.setupSta1n) { try { openApiModelPanel(null) } catch (err) {} ; return }
+  if (am.setupSta1n) {
+    cancelAccountTransition()
+    try { openApiModelPanel(null) } catch (err) {}
+    return
+  }
   var id = (am.id === 'deepseek' && am.builtin === true) ? '' : String(am.id || '')
   if (!id && !(am.id === 'deepseek' && am.builtin === true)) return
   dshwAccountId = id
@@ -5246,16 +5273,26 @@ function dshwAccountPick(am) {
     else localStorage.removeItem(ACCOUNT_STORAGE_KEY)
   } catch (err) {}
   if (!id) { try { dshwvSetTheme('ds', { silent: true }) } catch (err) {} }
-  try { closeMenu() } catch (err) {}
-  try { render() } catch (err) {}
   dshwAccountMarkRows()
-  // 账户切换的第一泡固定展示余额/今日已用（不依赖用户保存序列的第一项是否为随机台词）
-  try {
-    bubbleRoundOn = true
-    // 从序列第 1 项进入原模块渲染链路（下标推到 1），之后点角色/泡泡仍走原有后续台词
-    bubbleSeqIdx = 0
-    bubbleShowSeqNext(true)
-  } catch (err) {}
+  var token = (dshwAccountPick.seq = (dshwAccountPick.seq || 0) + 1)
+  if (dshwAccountPick.timer) { clearTimeout(dshwAccountPick.timer); dshwAccountPick.timer = null }
+  function finish() {
+    if (token !== dshwAccountPick.seq) return // 已被更晚的一次切换或配置入口取代
+    dshwAccountPick.timer = null
+    // 切换账户时保留记账菜单和焦点。
+    try { render() } catch (err) {}
+    // 账户切换的第一泡固定展示余额/今日已用（不依赖用户保存序列的第一项是否为随机台词）
+    try {
+      bubbleRoundOn = true
+      // 从序列第 1 项进入原模块渲染链路（下标推到 1），之后点角色/泡泡仍走原有后续台词
+      bubbleSeqIdx = 0
+      bubbleShowSeqNext(true)
+    } catch (err) {}
+  }
+  var reduced = false
+  try { reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches } catch (err) {}
+  if (reduced) finish() // 少动效：不等待，也不留定时器
+  else dshwAccountPick.timer = setTimeout(finish, 250) // 选中态立即更新，过渡后再弹余额
 }
 // 模型列表回来后再核对记忆的账户：已被删除则回退 DeepSeek（内置），不串用别的账户数据。
 function dshwAccountSync(redraw) {
@@ -6080,46 +6117,57 @@ function buildUsageSettingsArea() {
     rows.splice(1, 0, { name: 'STA1N 中转站', setupSta1n: true })
   }
   rows.forEach(function (am) {
+    function ripple(btn, ev) {
+      try {
+        if (!btn || typeof btn.getBoundingClientRect !== 'function' || !document.createElement) return
+        var rr = btn.getBoundingClientRect()
+        var size = Math.max(rr.width || 34, 34) * 1.5
+        var rp = document.createElement('span')
+        rp.className = 'dshwv-accripple'
+        rp.setAttribute('aria-hidden', 'true')
+        rp.style.width = size + 'px'
+        rp.style.height = size + 'px'
+        rp.style.left = ((ev && typeof ev.clientX === 'number' ? ev.clientX - rr.left : (rr.width || 0) / 2) - size / 2) + 'px'
+        rp.style.top = ((ev && typeof ev.clientY === 'number' ? ev.clientY - rr.top : (rr.height || 0) / 2) - size / 2) + 'px'
+        btn.appendChild(rp)
+        setTimeout(function () { try { if (rp.parentNode) rp.parentNode.removeChild(rp) } catch (err) {} }, 300)
+      } catch (err) {}
+    }
     var r = document.createElement('div')
     r.className = 'dshwv-audiorow'
     r.style.margin = '5px 0' // 与主菜单行距(.dshwv-menu-row 5px)一致
-    // 窄菜单内分两行，给余额和今日用量留出完整宽度。
+    // 账户名与设置同排，金额在气泡中显示。
     r.style.display = 'grid'
-    r.style.gridTemplateColumns = 'minmax(0, 1fr) auto'
+    r.style.gridTemplateColumns = 'minmax(0, 1fr) 48px'
+    r.style.columnGap = '6px'
     r.style.rowGap = '0'
     var pick = document.createElement('button')
     pick.type = 'button'
     pick.className = 'dshwv-accpick dshwv-usage-model dshwv-marq'
-    pick.style.flex = '0 0 70px'
-    pick.style.boxSizing = 'border-box'
     if (!am.setupSta1n) pick.setAttribute('data-account-id', (am.id === 'deepseek' && am.builtin === true) ? 'deepseek' : String(am.id || ''))
     var pickLabel = document.createElement('span')
     pickLabel.textContent = am.builtin ? (am.name + '（内置）') : am.name
     pick.appendChild(pickLabel)
+    var ring = document.createElement('span')
+    ring.className = 'dshwv-accring'
+    ring.setAttribute('aria-hidden', 'true')
+    pick.appendChild(ring)
     pick.title = (am.setupSta1n ? '配置 ' + am.name : (am.id === 'deepseek' && am.builtin === true ? '切换到 DeepSeek（内置）' : '点名称立即查看 ' + am.name + ' 余额')) + (am.setupSta1n ? '' : ' · ' + am.id + (am.keyRef ? ' · ' + am.keyRef : ''))
-    pick.addEventListener('click', function (e) { e.stopPropagation(); try { dshwAccountPick(am) } catch (err) {} })
-    var n = pick
-    r.appendChild(n)
-    // 内容列：占满剩余宽度，超出同样悬浮滚动
-    var qOn = !!(am.quota && am.quota.on)
-    var planOn = !!(am.planSupport && am.plan && am.plan.ok)
-    var infoTxt = ''
-    if (am.setupSta1n) infoTxt = '🍪 待设置 API key'
-    else if (am.error) infoTxt = '⚠ ' + am.error
-    else if (am.codex && am.codex.ok) infoTxt = apiCodexRowText(am)
-    else if (planOn) infoTxt = '厂商额度 ' + apiPlanSummary(am.id)
-    else if (qOn) infoTxt = '额度 ' + apiQuotaSummary(am.id)
-    else if (am.balanceMode === 'events') infoTxt = '余额 —（无接口·按事件）· 今日 ' + apiFmtMoney(am.todayUsage, apiTodayCur(am))
-    else infoTxt = apiFmtMoney(am.balance, am.currency) + ' · 今日 ' + apiFmtMoney(am.todayUsage, apiTodayCur(am))
-    var info = mkScrollCell(infoTxt, 'dshwv-usage-hint', { gridArea: '2 / 1 / 3 / 3', minWidth: '0', textAlign: 'left', color: 'inherit' })
-    info.title = infoTxt
-    r.appendChild(info)
+    pick.addEventListener('pointerdown', function (e) { ripple(pick, e) })
+    pick.addEventListener('click', function (e) {
+      e.stopPropagation()
+      // 键盘激活没有 pointerdown，给居中的涟漪作为按压反馈；鼠标/触摸已由 pointerdown 画过。
+      if (e.detail === 0) ripple(pick, null)
+      try { dshwAccountPick(am) } catch (err) {}
+    })
+    r.appendChild(pick)
     var btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'dshwv-roleimport'
     btn.textContent = '设置'
+    btn.style.cssText = 'height:30px;width:100%;padding:0;border-radius:8px;box-sizing:border-box'
     btn.title = '该模型的提醒 / 预算 / 密钥与接口'
-    btn.addEventListener('click', function (e) { e.stopPropagation(); if (am.setupSta1n) openApiModelPanel(null); else openApiModelMenu(am.id) })
+    btn.addEventListener('click', function (e) { e.stopPropagation(); cancelAccountTransition(); if (am.setupSta1n) openApiModelPanel(null); else openApiModelMenu(am.id) })
     r.appendChild(btn)
     usagePanel.appendChild(r)
   })
