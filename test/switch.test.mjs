@@ -98,8 +98,12 @@ function makeEnv(initial, extra = {}) {
     dshwvSetTheme: (id, opts) => calls.push(['theme', id, !!(opts && opts.silent)]),
     closeMenu: () => calls.push(['closeMenu']),
     render: () => calls.push(['render']),
-    sceneOpen: (kind) => calls.push(['scene', kind]),
-    bubbleRenderDefault: () => {}, BUBBLE_MS: 5000,
+    sceneOpen: (kind, renderFn) => { calls.push(['scene', kind]); if (kind === 'custom' && renderFn) renderFn() },
+    bubbleRenderDefault: () => calls.push(['default']), BUBBLE_MS: 5000,
+    bubbleRenderModules: (mods) => calls.push(['modules', JSON.parse(JSON.stringify(mods))]),
+    bubbleSeq: [{ kind: 'custom', modules: [{ type: 'balance' }, { type: 'today' }] }, { kind: 'random' }],
+    BUBBLE_DEFAULT_ITEMS: [{ kind: 'custom', modules: [{ type: 'text', text: 'DeepSeek 余额' }, { type: 'balance', size: 20, rgb: 'indigo', tpl: '{balance_ds}' }] }],
+    bubbleIsChoice: () => false, applyBubbleFrameFor: () => {}, pickRandomLines: () => ['下一句'],
     bubbleRoundOn: false, bubbleSeqIdx: 0, bubbleShown: false, bubbleScene: null, bubbleCfg: null,
     openApiModelPanel: (id) => calls.push(['modelPanel', id]),
     openApiModelMenu: (id) => calls.push(['modelMenu', id]),
@@ -108,8 +112,9 @@ function makeEnv(initial, extra = {}) {
   }
   Object.assign(ctx, extra)
   vm.createContext(ctx)
-  vm.runInContext(between('// —— 余额气泡的当前账户', 'function dshwAccountModel'), ctx)
+  vm.runInContext(between('// —— 余额气泡的当前账户', '// 模型列表回来后再核对记忆的账户'), ctx)
   vm.runInContext([...displayFns, ...bubbleFns].map(fn).join('\n'), ctx)
+  vm.runInContext(fn('bubbleShowSeqNext'), ctx)
   return { ctx, calls, panel, document, els }
 }
 
@@ -123,7 +128,7 @@ test('default is DeepSeek official CNY; switch shows each account own balance/to
   ctx.dshwAccountPick(ctx.apiModelById('sta1n'))
   assert.equal(ctx.dshwAccountId, 'sta1n')
   assert.equal(ctx.localStorage.getItem('dshw-account'), 'sta1n')
-  assert.equal(ctx.dshwAccountLabel(), 'STA1N 中转站余额')
+  assert.equal(ctx.dshwAccountLabel(), 'STA1N 余额')
   assert.match(ctx.bubbleRowContentOf({ type: 'balance' }).txt, /^🍪 1234\.50$/)
   assert.equal(ctx.bubbleRowContentOf({ type: 'today' }).txt, '今日已用 🍪 67.89')
   // 自定义账户不沿用 DeepSeek 赠金/充值数据
@@ -167,7 +172,9 @@ test('picking closes menu immediately, opens balance bubble, restores DeepSeek t
   assert.deepEqual(first.calls, [])
   first.ctx.dshwAccountPick(first.ctx.apiModelById('sta1n'))
   assert.ok(first.calls.some(c => c[0] === 'closeMenu'))
-  assert.ok(first.calls.some(c => c[0] === 'scene' && c[1] === 'normal'))
+  assert.ok(first.calls.some(c => c[0] === 'scene' && c[1] === 'custom'))
+  assert.ok(first.calls.some(c => c[0] === 'modules' && c[1][0].type === 'balance'))
+  assert.ok(!first.calls.some(c => c[0] === 'default'), 'account balance uses module renderer, not legacy three-line renderer')
   assert.equal(first.ctx.bubbleSeqIdx, 1)
   assert.equal(first.ctx.bubbleRoundOn, true)
   assert.ok(first.calls.some(c => c[0] === 'render'))
@@ -271,12 +278,60 @@ test('ledger names are native buttons with aria-current; settings button stays i
 })
 
 test('a saved relay binding cannot override the first balance bubble or replace later lines', () => {
-  const items = [{kind:'custom', modules:[{type:'balance', modelId:'legacy'}]}, {kind:'random'}]
-  const {ctx,calls} = makeEnv({}, {bubbleSeq:items, bubbleIsChoice:()=>false, pickRandomLines:()=>['next']})
-  vm.runInContext(fn('bubbleShowSeqNext'),ctx)
+  const items = [{kind:'custom', modules:[
+    {type:'text', text:'STA1N 余额', size:8, bold:true, color:'#abcdef'},
+    {type:'balance', modelId:'legacy', size:20, rgb:'indigo', bold:true, tpl:'{balance}', fontFamily:'Georgia'},
+    {type:'today', modelId:'legacy', size:4, color:'#9fb0d9', tpl:'今日已用 {today}'},
+    {type:'peak', size:2, peakStyle:'mini', peakColor:'#fff', peakRgb:'rouge', peakBgRgb:'bamboo'},
+  ]}, {kind:'custom', modules:[{type:'text', text:'后续台词'}]}]
+  const before = JSON.stringify(items)
+  const {ctx,calls} = makeEnv({}, {bubbleSeq:items})
   ctx.bubbleShowSeqNext()
-  assert.deepEqual(calls.at(-1),['scene','normal'])
+  assert.deepEqual(calls.at(-2),['scene','custom'])
+  const mods = calls.at(-1)[1]
+  assert.equal(mods[0].text, 'DeepSeek 余额')
+  assert.ok(!('modelId' in mods[1]) && !('modelId' in mods[2]))
+  assert.equal(mods[1].tpl, '{balance_ds}')
+  assert.equal(mods[2].tpl, '今日已用 {expense_ds}')
+  assert.deepEqual(mods[1], {type:'balance', size:20, rgb:'indigo', bold:true, tpl:'{balance_ds}', fontFamily:'Georgia'}, 'font/flow/bold inherited')
+  assert.deepEqual(mods[2], {type:'today', size:4, color:'#9fb0d9', tpl:'今日已用 {expense_ds}'})
+  assert.deepEqual(mods[3], items[0].modules[3], 'peak colors/marquee/background inherited')
+  assert.equal(JSON.stringify(items), before, 'saved configuration is never modified')
+  const next = calls.length
   ctx.bubbleShowSeqNext()
-  assert.deepEqual(calls.at(-1),['scene','random'])
-  assert.equal(items[0].modules[0].modelId,'legacy')
+  assert.deepEqual(calls.slice(next, next + 2).map(c => c[0]), ['scene', 'modules'])
+  assert.equal(calls[next][1], 'custom')
+  assert.equal(calls[next + 1][1][0].text, '后续台词')
+  assert.ok(!calls.some(c => c[0] === 'default'))
+})
+
+test('no balance layout falls back to BUBBLE_DEFAULT_ITEMS[0]; account pick and reload use custom renderer for both account kinds', () => {
+  const fallback = [{ kind: 'custom', modules: [{ type: 'text', text: 'STA1N 余额' }, { type: 'today', modelId: 'old', tpl: '{today}' }] }]
+  const first = makeEnv({}, { bubbleSeq: fallback })
+  first.ctx.dshwAccountPick(first.ctx.apiModelById('sta1n'))
+  assert.ok(first.calls.some(c => c[0] === 'modules' && c[1].some(m => m.type === 'balance' && m.rgb === 'indigo')))
+  assert.ok(!first.calls.some(c => c[0] === 'default'))
+  // 重载：从同一个存储恢复账户，点角色的首次气泡仍走模块链
+  const reload = makeEnv({ 'dshw-account': 'sta1n' }, { bubbleSeq: fallback })
+  reload.ctx.bubbleShowSeqNext()
+  assert.ok(reload.calls.some(c => c[0] === 'scene' && c[1] === 'custom'))
+  assert.ok(reload.calls.some(c => c[0] === 'modules' && c[1].some(m => m.type === 'balance')))
+  // 内置 DeepSeek 也走同一链，且恢复 ds 主题但不动保存的气泡
+  const ds = makeEnv({}, { bubbleSeq: fallback, dshwvThemeId: () => 'gpt' })
+  ds.ctx.dshwAccountPick(ds.ctx.apiModelById('deepseek'))
+  assert.ok(ds.calls.some(c => c[0] === 'theme' && c[1] === 'ds'))
+  assert.ok(ds.calls.some(c => c[0] === 'scene' && c[1] === 'custom'))
+  assert.ok(!ds.calls.some(c => c[0] === 'default'))
+})
+
+test('the desktop cookie preset uses size 17 without mutating the official or user layout', () => {
+  const {ctx} = makeEnv({'dshw-account':'sta1n'})
+  const item = {kind:'custom',modules:[{type:'balance',size:20,rgb:'indigo'}]}
+  assert.equal(ctx.bubbleAccountFirstModules(item)[0].size,17)
+  assert.equal(item.modules[0].size,20)
+  item.modules[0].size = 14
+  assert.equal(ctx.bubbleAccountFirstModules(item)[0].size,14)
+  ctx.dshwAccountId = ''
+  item.modules[0].size = 20
+  assert.equal(ctx.bubbleAccountFirstModules(item)[0].size,20)
 })

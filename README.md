@@ -45,7 +45,9 @@ dsh plugin --profile web add github:qingcheng6/dsh-whale-widget-sta1n
 
 首次使用时，气泡显示 **DeepSeek（内置）** 的人民币余额。配置好 API key 后，回到 **小鲸鱼记账**，直接点 **STA1N 中转站** 看 🍪 余额和今日用量。点 **DeepSeek（内置）** 即可切回人民币和大肥鱼（DeepSeek）主题。
 
-**点名称切换，点设置改配置。** 无需手动编辑气泡。
+**点名称切换，点设置改配置。** 无需手动编辑气泡。官方余额和中转站余额共用四套主题的流光字体、气泡框和峰谷倒计时。曲奇符号保持原色，紧贴金额。
+
+![四套主题的余额气泡，分别展示 DeepSeek 人民币和 STA1N 曲奇示例金额](docs/balance-themes.png)
 
 ## 曲奇还剩多少，今天花了多少？
 

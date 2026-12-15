@@ -5179,6 +5179,7 @@ function dshwAccountTodayText() {
 function dshwAccountLabel() {
   if (!dshwAccountActive()) return 'DeepSeek 余额'
   var m = dshwAccountModel()
+  if (m && (m.name === 'STA1N 中转站' || m.name === 'STA1N')) return 'STA1N 余额'
   return (m && m.name ? String(m.name) : '') + '余额'
 }
 function dshwAccountMarkRows() {
@@ -5190,6 +5191,48 @@ function dshwAccountMarkRows() {
       els[i].setAttribute('aria-current', cur ? 'true' : 'false')
     }
   } catch (err) {}
+}
+// 账户首泡：只复制运行时模块，不改已保存的泡泡/主题配置。
+function bubbleAccountTitleIsLegacy(text) {
+  var s = String(text || '').replace(/\s+/g, '')
+  if (s === 'DeepSeek余额' || s === 'STA1N余额' || s === 'STA1N中转站余额') return true
+  try {
+    for (var i = 0; i < apiModels.length; i++) {
+      var nm = apiModels[i] && apiModels[i].name
+      if (nm && s === String(nm).replace(/\s+/g, '') + '余额') return true
+    }
+  } catch (err) {}
+  return false
+}
+function bubbleAccountFirstModules(step) {
+  var mods = []
+  if (step && step.kind === 'custom' && Array.isArray(step.modules)) {
+    try { mods = JSON.parse(JSON.stringify(step.modules)) } catch (err) { mods = [] }
+  }
+  var hasBalance = false
+  for (var i = 0; i < mods.length; i++) {
+    if (mods[i] && mods[i].type === 'balance') { hasBalance = true; break }
+  }
+  if (!hasBalance) {
+    try { mods = JSON.parse(JSON.stringify((BUBBLE_DEFAULT_ITEMS[0] || {}).modules || [])) } catch (err) { mods = [] }
+  }
+  for (var j = 0; j < mods.length; j++) {
+    var m = mods[j]
+    if (!m || typeof m !== 'object') continue
+    if (m.type === 'balance' || m.type === 'today') {
+      delete m.modelId
+      // 旧桌面预设的曲奇金额用 17 档，官方默认用 20 档。自选字体与字号照旧。
+      var account = dshwAccountModel()
+      if (m.type === 'balance' && m.size === 20 && m.rgb === 'indigo' && !m.fontFamily &&
+          account && (account.currency === '🍪' || account.currency === 'CNY1')) m.size = 17
+      if (typeof m.tpl === 'string') {
+        m.tpl = m.tpl.replace(/\{balance\}/g, '{balance_ds}').replace(/\{today\}/g, '{expense_ds}')
+      }
+    } else if (m.type === 'text' && bubbleAccountTitleIsLegacy(m.text)) {
+      m.text = 'DeepSeek 余额'
+    }
+  }
+  return mods
 }
 function dshwAccountPick(am) {
   if (!am) return
@@ -5209,9 +5252,9 @@ function dshwAccountPick(am) {
   // 账户切换的第一泡固定展示余额/今日已用（不依赖用户保存序列的第一项是否为随机台词）
   try {
     bubbleRoundOn = true
-    // 当前这泡等价于序列第 1 项（bubbleShowSeqNext 会把下标推到 1），之后点角色仍走原有随机台词
-    bubbleSeqIdx = 1
-    sceneOpen('normal', bubbleRenderDefault, BUBBLE_MS)
+    // 从序列第 1 项进入原模块渲染链路（下标推到 1），之后点角色/泡泡仍走原有后续台词
+    bubbleSeqIdx = 0
+    bubbleShowSeqNext(true)
   } catch (err) {}
 }
 // 模型列表回来后再核对记忆的账户：已被删除则回退 DeepSeek（内置），不串用别的账户数据。
@@ -18243,7 +18286,7 @@ function bubblePickChoiceStep(step) {
   var last = opts[opts.length - 1]
   return (last && last.item) || null
 }
-function bubbleShowSeqNext() {
+function bubbleShowSeqNext(accountPick) {
   var step = bubbleSeq[bubbleSeqIdx]
   if (!step) { hideBubble(); return }
   bubbleSeqIdx++
@@ -18258,11 +18301,12 @@ function bubbleShowSeqNext() {
     }
     applyBubbleFrameFor(frameCtx)
   } catch (err) {}
-  // 旧版首次点击可能写死了某个站点。只在显示时接管这一泡，不改已保存的模块或后续台词。
-  if (bubbleSeqIdx === 1 && (dshwAccountActive() || (item.modules || []).some(function (m) {
+  // 首泡走原模块渲染：替换旧站点绑定/标题，保留模板、样式与框；不改保存的模块或后续台词。
+  if (bubbleSeqIdx === 1 && (accountPick || dshwAccountActive() || (item.modules || []).some(function (m) {
     return m && m.modelId && (m.type === 'balance' || m.type === 'today')
   }))) {
-    sceneOpen('normal', bubbleRenderDefault, BUBBLE_MS)
+    var accountMods = bubbleAccountFirstModules(item)
+    sceneOpen('custom', function () { bubbleRenderModules(accountMods) }, BUBBLE_MS)
     return
   }
   if (item.kind === 'random') {
@@ -19415,6 +19459,16 @@ function bubbleRowsTo(parentEl, mods) {
           safePx = parentEl.clientWidth
         }
       } catch (err) {}
+      // 单行金额超宽时按比例缩小，避免符号和数字被拆到两行。
+      if (blk.mod.type === 'balance' && compFs && multNow) {
+        var available = safePx || 560 * compFs / multNow
+        blk.el.style.whiteSpace = 'nowrap'
+        var width = blk.el.scrollWidth
+        if (width > available + 2) {
+          blk.el.style.fontSize = 'calc(var(--dshw-u) * ' + (multNow * available / width) + ')'
+        }
+        return
+      }
       if (safePx > 0) {
         // 有安全区：**什么都不写内联**（清掉可能残留的旧值）—— 折行/宽度完全交给 CSS
         //   （`.dshwv-textsafe .dshwv-trow{white-space:normal;word-break:normal;overflow-wrap:normal;max-width:100%}`）。
