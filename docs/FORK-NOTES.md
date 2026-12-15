@@ -6,26 +6,37 @@
 原版全部功能保留：余额、今日已用、峰谷时段、泡泡点击序列、模块化内容、音效、自定义角色、
 吸附翻转、Codex 本地统计等。下面只列出改动点。
 
+## 0.4.3-sta1n.5
+
+- 在已有模型列表中增加 STA1N 设置入口。未配置时不发送请求，不创建空账户。通过旧兼容模板配置的 sta1n.ai 账户仍可用。
+- 新增模型预选 STA1N 和曲奇。通用 New API 模板保留美元口径，多个中转站使用不同凭据名。
+- STA1N 曲奇账户默认开启余额 ≤ 50、今日已用 ≥ 100 两种提醒。读取时合并用户设置。余额为零也能触发，接口缺少用量字段时显示错误。
+- 菜单分两行显示名称、余额和今日用量。同步四套主题名称与三组新台词。
+
 ## 代码改动
 
 ### 0.4.3：主题功能（四套外观）
 
 新增一套运行时换肤，**没有改上游任何色值字面量**，因此仍可继续同步上游。
 
-#### 角色名统一（0.4.3-sta1n.2 起；0.4.3-sta1n.4 起四套并存）
+#### 角色名统一（0.4.3-sta1n.2 起；0.4.3-sta1n.5 起带上厂商）
 
-四套主题的正式角色名固定为 **大肥鱼**（`ds`）、**小克**（`xiaoke`）、**小龙娘**（`gpt`）、
-**Gemini**（`gemini`），菜单与文档里不再出现「DeepSeek 鲸鱼 / 小克（Claude）/ GPT 小龙女」
-这些旧称：
+四套主题的正式名字固定为 **大肥鱼（DeepSeek）**（`ds`）、**小克（Claude）**（`xiaoke`）、
+**小龙娘（Codex）**（`gpt`）、**哈基米（Gemini）**（`gemini`）。
+
+- **完整名**（带厂商，全角括号）：菜单下拉、README 与文档表格、图片 alt —— 由
+  `lib/theme.mjs` 的 `THEME_VENDORS` + `themeFullName()` 拼出，前端对应 `THEME_LABELS`；
+- **昵称**（不带厂商）：角色自称、气泡台词抬头、角色面板 —— `THEME_COPY[*].roleName`
+  / `THEME_ROLE_NAMES` / `THEME_ART[*].name`。
 
 | 位置 | 改动 |
 |---|---|
-| `lib/theme.mjs` | `THEME_PALETTES[*].label`、`THEME_COPY[*].roleName` / `menuLabel`、`THEME_ART[*].name` 全部改成上面四个名字 |
-| `assets/whale-widget.js` | `THEME_LABELS` / `THEME_ROLE_NAMES` 同步；`roleBtnLabel`、`currentRole` 与所有 ds 回退路径的角色名由「小鲸鱼」改为「大肥鱼」 |
+| `lib/theme.mjs` | 新增 `THEME_VENDORS`（DeepSeek / Claude / Codex / Gemini）与 `themeFullName(id)`；`THEME_PALETTES[*].label`、`THEME_COPY[*].menuLabel` 改成**完整名**，`THEME_COPY[*].roleName`、`THEME_ART[*].name` 用**昵称** |
+| `assets/whale-widget.js` | `THEME_LABELS` = 完整名，`THEME_ROLE_NAMES` = 昵称；`roleBtnLabel`、`currentRole` 与所有 ds 回退路径的角色名由「小鲸鱼」改为「大肥鱼」 |
 | `lib/index.js` | 默认角色播种名改为「大肥鱼」 |
 | 文案 | README / PROVENANCE / `docs/主题说明.md` / `package.json` 描述同步 |
 
-**保留不动**：产品名「小鲸鱼挂件 / 小鲸鱼记账 / 小鲸鱼记账」属于上游品牌，不随主题改名。
+**保留不动**：产品名「小鲸鱼挂件 / 小鲸鱼记账」属于上游品牌，不随主题改名。
 
 #### 等待提示不再重复称呼（0.4.3-sta1n.2）
 
@@ -44,11 +55,11 @@
 | `assets/whale-widget.js` | 前端主题引擎（`dshwvThemeCss` 等，与 `lib/theme.mjs` 同一套规则的副本）；注入样式表前先重着色；约 45 处内联色在赋值点包一层主题函数；菜单新增「主题」一行；`applyBubbleCfgSeq()` / `bubbleParseDefaultItems()` 接上台词替换；主题切换时重建运行序列 |
 | `assets/xiaoke1.png`、`assets/gpt-chibi.png`、`assets/gemini-chibi.png` | 主题立绘，见 `PROVENANCE.md` 第二之二节（不商用）。0.4.3-sta1n.3 起 `assets/DSniang1.png` / `assets/xiaoke1.png` 换成新的 AI 生成图 |
 
-#### 第四套主题 Gemini 登场（0.4.3-sta1n.3 / .4）
+#### 第四套主题哈基米登场（0.4.3-sta1n.3 / .4）
 
-0.4.3-sta1n.3 曾把第三套 `gpt`（小龙娘，紫藤）整个改名成 `gemini`（星紫）。但用户要的是
+0.4.3-sta1n.3 曾把第三套 `gpt`（小龙娘 · Codex，紫藤）整个改名成 `gemini`（星紫）。但用户要的是
 **四套并存**，于是 0.4.3-sta1n.4 起 `gpt` 与 `gemini` 同时存在，新增的 `gemini` 走星紫配色与
-Gemini 立绘。改动只在**标识、配色、立绘、台词**四处，换肤机制本身
+哈基米（Gemini）立绘。改动只在**标识、配色、立绘、台词**四处，换肤机制本身
 （`themeCss` / `themeInline` / `dshwvApplyTheme`）一行未动：
 
 | 位置 | 改动 |
@@ -118,38 +129,18 @@ Gemini 立绘。改动只在**标识、配色、立绘、台词**四处，换肤
 | `lib/index.js` | 插件注册名、`user-agent` 改名 | 归属清晰 |
 | `lib/index.js` | **停用更新检查**：`/dsh-whale/update-check.json` 不再联网，直接返回「无更新」 | 本包没发布到 npm；原版逻辑会比对 npm 上的 `dsh-whale-widget`，一直提示「可升级到 0.4.2」，用户一升级就把适配覆盖掉 |
 
-## 已知限制
+## 记账精度
 
-- **每轮消耗是估算，不是精确计费。** 所有中转站模型共用一组单价（`0.02 / 1 / 4` 元每百万 token，
-  即该站高峰档）。闲时实际价格是它的一半，所以闲时估算偏高约一倍；按次计费的模型
-  （如 `[次]` 开头的）实际按次收费，与 token 估算会有出入。**余额与今日已用以余额差为准，是准的。**
-- **余额数值**：本站 `10🍪 = 1 元`。取值乘数 `total×10 / used×0.1` 正是按此换算，
-  所以挂件显示的数字与站点面板的 🍪 数字一致。
-- 站点余额接口是**延迟落库**的，刚发生的调用可能几秒后才反映到余额上。
-
-## 未采用的方案
-
-曾尝试按站点 `/api/pricing` 逐模型精确计价（token 比率 / 按次 / 分时段表达式三种），
-代码见原工作区的 `lib/relay-pricing.mjs`。未合入本发行版的原因：
-
-1. 站点按次计费模型的单价无法用实扣数据验证（余额接口精度不足，小额扣费读不出来）；
-2. 需求已明确为「余额准确 + 每轮消耗估算即可」，精确计价不属于必要功能。
+STA1N 模板按总额度 × 10 减去已用额度 × 0.1 计算曲奇余额。今日用量累计本机观察到的余额下降，期间充值、退款或离线可能影响统计。每轮消耗由本地用量估算，按次计费、分时定价和站点结算延迟均可能造成差异。
 
 ## 许可
 
 - 代码沿用原仓库 **MIT** 许可，见 `LICENSE`（版权归 MeteorNOX）。
 - `assets/` 下的图片、动图、音效与 `icon.png` **不在 MIT 范围内**，按原仓库 `PROVENANCE.md`
   的说明「原样提供」，仅用于运行本插件，不授予再许可。
-- 0.4.3 起自带四张主题立绘：`DSniang1.png` / `xiaoke1.png` / `gemini-chibi.png` 为维护者用 AI 工具生成；
-  `gpt-chibi.png`（小龙娘）沿用上游 [Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion)
+- 0.4.3 起自带四张主题立绘：`DSniang1.png`（大肥鱼 · DeepSeek）/ `xiaoke1.png`（小克 · Claude）/
+  `gemini-chibi.png`（哈基米 · Gemini）为维护者用 AI 工具生成；
+  `gpt-chibi.png`（小龙娘 · Codex）沿用上游 [Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion)
   的授权。均按「原样提供、不商用、不再许可」随插件分发，详见 `PROVENANCE.md` 第二之二节。
 - 只在 `docs/` 下新增两张**自绘的说明图**（`cover-themes.png` 四主题封面、`themes-bubbles.png`
   泡泡对比），由现有素材排版合成，不属于插件运行时素材，也不参与打包到 `assets/`。它们按 MIT 随文档分发。
-
-## 文档结构（0.4.3-sta1n.2 之后）
-
-- `README.md`：只讲两个重点 —— **四套内置主题**与**中转站余额**。安装、配置、限制收进折叠区，
-  主题实现细节指向 `docs/主题说明.md`，避免首页变成第二份安装指南。
-- `docs/cover-themes.png`：README 顶部封面（四张立绘并排 + 安装命令），同时用在 `docs/主题说明.md` 顶部。
-- `docs/themes-bubbles.png`：同一块泡泡在四种主题下的配色与台词对比，用来解释「不是只换底色」。
-- 原版海报 `assets/DSH2.png` 保留在 README 的折叠区里，作为「`ds` = 原版外观」的直观证据。

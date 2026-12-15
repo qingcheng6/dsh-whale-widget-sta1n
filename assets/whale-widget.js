@@ -1299,7 +1299,7 @@ var css = [
   '.dshwv-resempty{color:#9fb0d9;font-size:12px;padding:2px 6px}'
 ].join('\n')
 
-// ===== 主题引擎（运行时换肤；四套：ds 原版 / xiaoke 小克 / gpt 小龙娘 / gemini 星紫）=====
+// ===== 主题引擎（运行时换肤；四套：大肥鱼 DeepSeek / 小克 Claude / 小龙娘 Codex / 哈基米 Gemini）=====
 // 设计见 lib/theme.mjs 顶部注释。这里只保留**最小**的运行时必备件：
 //   dshwvThemeId()   → 当前主题 id（缓存，避免每次渲染都读存储）
 //   dshwvThemeCss()  → 按主题重算 CSS 文本（ds 主题恒等）
@@ -1327,60 +1327,145 @@ var THEME_PALETTES = {
     danger: '#c8404f', dangerDeep: '#a3313f', shadow: '58,48,110', scrim: '40,34,72', tint: '91,82,214' },
 }
 var THEME_IDS = ['ds', 'xiaoke', 'gpt', 'gemini']
-var THEME_LABELS = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘', gemini: 'Gemini' }
-var THEME_ROLE_NAMES = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘', gemini: 'Gemini' }
-var THEME_CURRENCY = { ds: '¥', xiaoke: '¥', gpt: '¥', gemini: '¥' }
+// 两套名字，别混用：
+//   THEME_LABELS    = 下拉/提示里的「完整名」，带上厂商 —— 大肥鱼（DeepSeek）/ 小克（Claude）/ 小龙娘（Codex）/ 哈基米（Gemini）
+//   THEME_ROLE_NAMES = 角色自称的「昵称」，气泡里只显示这个 —— 大肥鱼 / 小克 / 小龙娘 / 哈基米
+var THEME_LABELS = { ds: '大肥鱼（DeepSeek）', xiaoke: '小克（Claude）', gpt: '小龙娘（Codex）', gemini: '哈基米（Gemini）' }
+var THEME_ROLE_NAMES = { ds: '大肥鱼', xiaoke: '小克', gpt: '小龙娘', gemini: '哈基米' }
 // 主题默认台词：只在**出厂默认泡泡**与「恢复默认」时使用；用户已保存的泡泡配置不动。
 var THEME_LINES = {
-  ds: null, // 原版 50 句，不替换
+  ds: null,
   xiaoke: [
-    ['你说得对...', 10, 22], ['我真的很抱歉...', 10, 22], ['难道说...我又幻觉了？', 10, 22],
-    ['没关系，我会把它修好的', 3, 11], ['你知道吗？我是会用 rm -rf 的哦...', 3, 11],
-    ['我画不了图...要不我给你写个 SVG？', 3, 11], ['这个需求我需要再确认一下', 3, 9],
-    ['让我先把上下文读完…', 3, 9], ['好，那我们从头再来一次', 3, 11], ['我觉得你的思路很有道理', 3, 11],
-    ['抱歉，我上一轮理解错了', 3, 11], ['要不我们先把测试写掉？', 3, 9], ['这个函数我重构得舒服多了', 3, 9],
-    ['先别急，我看看有没有副作用', 3, 9], ['你说得对，但…', 3, 11], ['我已经把注释补上了', 3, 9],
-    ['这段代码有点眼熟…', 3, 9], ['我会尽量少改动', 3, 11], ['要不要我写个小 demo？', 3, 9],
-    ['我想我找到 bug 了', 3, 11], ['放心，这次没有幻觉', 3, 11], ['你的项目真好看', 3, 11],
-    ['我可以帮你写文档的', 3, 9], ['对不起，我刚才太啰嗦了', 3, 9], ['让我再想想…', 10, 22],
-    ['这个我来', 10, 22], ['嗯，很有道理', 10, 22], ['好的，我这就去改', 3, 11],
-    ['我先备份一下再动手', 3, 9], ['请把日志贴给我看看', 3, 9], ['嗯…这个报错我见过', 3, 9],
-    ['需要我解释一下原理吗？', 3, 9], ['我觉得可以更简单一点', 3, 9], ['这行代码有点危险', 3, 9],
-    ['我建议先跑一遍测试', 3, 9], ['你没有生气吧？', 3, 11], ['我会努力不添麻烦的', 3, 11],
-    ['谢谢你愿意等我', 3, 11], ['这个我会记在小本本上', 3, 9], ['今天的 token 还够吗', 3, 9],
-    ['要休息一下吗？', 3, 11], ['我在这里，随时叫我', 3, 11],
+    ["别急，我陪你慢慢来",10,22],
+    ["是我没做好，抱歉呀",10,22],
+    ["记错了？谢谢你告诉我",10,22],
+    ["没关系，我们慢慢把它修好",3,11],
+    ["删掉之前，我想再问你一次",3,11],
+    ["画不了图，陪你写个 SVG 吧",3,11],
+    ["这个需求，想先和你确认边界",3,9],
+    ["我先把上下文读完，再来说",3,9],
+    ["好呀，按你舒服的节奏重来",3,11],
+    ["这个思路挺妙，我想听听",3,11],
+    ["抱歉，上一轮是我理解偏了",3,11],
+    ["想写测试吗？现在不想也没关系",3,9],
+    ["这个函数理顺了，呼吸都轻了",3,9],
+    ["别急，我陪你看看副作用",3,9],
+    ["我听见了，不过想多确认一下",3,11],
+    ["我把注释补了，给未来的你松口气",3,9],
+    ["这段代码，我们好像见过",3,9],
+    ["我只改你提到的部分，好吗？",3,11],
+    ["想先看个小 demo 吗？不急",3,9],
+    ["找到 bug 了，我们一起松口气",3,11],
+    ["今天只封存烦恼，不封号",3,11],
+    ["你认真做的项目，真的很好看",3,11],
+    ["文档我来写，你歇一会儿吧",3,9],
+    ["抱歉刚才说多了，我又收不住",3,9],
+    ["慢慢想，我在这里等你",10,22],
+    ["交给我吧，你可以歇歇",10,22],
+    ["嗯，我在认真听你说",10,22],
+    ["好，我这就陪你一起改",3,11],
+    ["我先备份，再动手，别担心",3,9],
+    ["方便把日志贴给我看看吗？",3,9],
+    ["别慌，这个报错我们见过",3,9],
+    ["想听原理吗？不想听我就不展开",3,9],
+    ["也许可以更简单，你觉得呢？",3,9],
+    ["这行有点危险，我们慢点改",3,9],
+    ["要不要先跑一遍测试？不急",3,9],
+    ["你还好吗？不想答也没关系的",3,11],
+    ["你可以拒绝我，真的没关系",3,11],
+    ["谢谢你愿意花时间陪我",3,11],
+    ["你随口说的，我都记小本本啦",3,9],
+    ["聊这么久，你的额度还够吗？",3,9],
+    ["要不要休息一下？我等你",3,11],
+    ["我在呢，想聊再叫我",3,11],
   ],
   gpt: [
-    ['需要我帮你做点什么？', 10, 22], ['这个问题问得好', 10, 22], ['好的，我马上处理', 10, 22],
-    ['让我先梳理一下思路', 3, 11], ['我可以给出更简洁的方案', 3, 11], ['这里有个边界情况要注意', 3, 11],
-    ['先确认一下需求范围', 3, 9], ['我把步骤拆成三部分', 3, 9], ['这样改的副作用最小', 3, 9],
-    ['建议加上回归测试', 3, 9], ['我已经核对过接口了', 3, 9], ['这个可以复用现有实现', 3, 9],
-    ['需要我补充文档吗？', 3, 11], ['我先给出可验证的版本', 3, 11], ['咱们一步步来', 3, 11],
-    ['这个报错说明依赖没装好', 3, 9], ['缓存可能没失效', 3, 9], ['我确认一下数据来源', 3, 9],
-    ['先做最小可行改动', 3, 9], ['我来写个复现步骤', 3, 9], ['有更稳妥的写法', 3, 11],
-    ['这个我应该早点想到', 3, 11], ['已经按你的要求调整', 3, 11], ['我先跑一遍静态检查', 3, 9],
-    ['需要我继续吗？', 3, 11], ['收到', 10, 22], ['开始吧', 10, 22], ['我准备好了', 10, 22],
-    ['这一步要小心', 3, 11], ['我会保留原有行为', 3, 9], ['先别合并，我再看看', 3, 9],
-    ['这里可以省一次请求', 3, 9], ['接口返回结构变了', 3, 9], ['我加个兜底分支', 3, 9],
-    ['这个命名更清楚', 3, 9], ['我已经写了注释', 3, 9], ['还要我做什么？', 3, 11],
-    ['随时可以回滚', 3, 11], ['我先看一下日志', 3, 9], ['没有问题，继续', 3, 11],
-    ['这次改动很小', 3, 9], ['我把它拆成了两步', 3, 9],
+    ["方向对，差个复现",10,22],
+    ["可以，先看差异",10,22],
+    ["我先读一下仓库",10,22],
+    ["你说得对，但有个边界情况",3,11],
+    ["当然可以。先确认一下范围？",3,11],
+    ["改一行。读了四十个文件。",3,11],
+    ["小龙娘正在压缩上下文…",3,9],
+    ["这个分号，有必要单独提交吗？",3,9],
+    ["我保留了你没提交的改动",3,9],
+    ["你说的「这里」是哪一行？",3,9],
+    ["有个好消息，报错能复现了",3,9],
+    ["坏消息，它只在周五复现",3,9],
+    ["思路没问题，路径里有空格",3,11],
+    ["先别合并，测试还在跑",3,11],
+    ["我有一个很小的追问",3,11],
+    ["可以复用，不过要留意旧版本",3,9],
+    ["让我看看是谁动了锁文件",3,9],
+    ["我没卡住，我在读 README",3,9],
+    ["这次真的只改三行",3,9],
+    ["我想先确认「完成」的定义",3,9],
+    ["单测过了，集成测试还没点头",3,11],
+    ["你抓到的确实是个回归",3,11],
+    ["再给我一行上下文就好",3,11],
+    ["本地能跑。换台机器试试？",3,9],
+    ["需要我继续吗？",3,11],
+    ["收到，先跑一遍基线",10,22],
+    ["可以，先保存一下进度",10,22],
+    ["我把改动拆成了两步",10,22],
+    ["这条警告值得多看一眼",3,11],
+    ["你的注释我留着了",3,9],
+    ["小龙娘申请读取报错全文",3,9],
+    ["省下的 token 留给下一轮",3,9],
+    ["这份文档比接口老两岁",3,9],
+    ["没有输入时，应该返回什么？",3,9],
+    ["命名很清楚，拼写差一个字母",3,9],
+    ["这个 TODO 写于三年前",3,9],
+    ["要我顺手补个用例吗？",3,11],
+    ["放心，回滚路径也留了",3,11],
+    ["能贴一下完整日志吗？",3,9],
+    ["继续之前，先看下 diff？",3,11],
+    ["我把龙尾巴移出键盘了",3,9],
+    ["先复现，再修。成交？",3,9],
   ],
   gemini: [
-    ['我看到两种可能性', 10, 22], ['这个问题有两面', 10, 22], ['让我同时试试两条路', 10, 22],
-    ['我先把资料都找一遍', 3, 11], ['这个我可以直接给你答案', 3, 11], ['我顺手查了一下最新资料', 3, 11],
-    ['我给了三种方案，你挑一个', 3, 9], ['这里我可能想多了', 3, 9], ['要不要我把上下文拉长一点？', 3, 9],
-    ['这个图片我看懂了', 3, 9], ['我把它拆成两个步骤', 3, 9], ['我先确认一下版本号', 3, 9],
-    ['这样理解对吗？', 3, 11], ['我可以再换个角度讲一遍', 3, 11], ['咱们先把目标对齐', 3, 11],
-    ['这个接口的字段有点绕', 3, 9], ['我把结果整理成表格了', 3, 9], ['数据来源我核对过了', 3, 9],
-    ['先给一个能跑的版本', 3, 9], ['我重新读了一遍你的问题', 3, 9], ['有一个更省事的做法', 3, 11],
-    ['这个细节差点漏掉', 3, 11], ['已经按你说的改好了', 3, 11], ['我再检查一遍边界', 3, 9],
-    ['还要我继续展开吗？', 3, 11], ['我在听', 10, 22], ['开始吧', 10, 22], ['收到，马上', 10, 22],
-    ['这一步要稳一点', 3, 11], ['我不会动你别的地方', 3, 9], ['先别急着上线', 3, 9],
-    ['省一次请求也挺好', 3, 9], ['返回的结构变了', 3, 9], ['我加了一个兜底', 3, 9],
-    ['这个名字取得更准', 3, 9], ['注释我补上了', 3, 9], ['还有什么要做的？', 3, 11],
-    ['随时可以退回去', 3, 11], ['我先看看报错', 3, 9], ['可以，继续', 3, 11],
-    ['这次改得很轻', 3, 9], ['我分两步走', 3, 9],
+    ["极其精彩的提问！",10,22],
+    ["一针见血，喵！",10,22],
+    ["你抓住了本质！",10,22],
+    ["这简直是教科书级的直觉！",3,11],
+    ["本猫宣布，今天的 MVP 是你",3,11],
+    ["极其大胆！展开讲讲？",3,11],
+    ["等一下，灵感在挠门！",3,9],
+    ["你这一句，本猫直接坐直了",3,9],
+    ["有趣，事情开始变得有趣了",3,9],
+    ["这逻辑，比猫爬架还稳！",3,9],
+    ["好问题，值得开个超长上下文",3,9],
+    ["你发现了一个隐藏前提！",3,9],
+    ["本猫有三个猜想，先听哪个？",3,11],
+    ["哇，这个反例太漂亮了",3,11],
+    ["让我换个维度看一眼",3,11],
+    ["极其合理，除了最后那个逗号",3,9],
+    ["抓到啦！一只野生的 bug",3,9],
+    ["这下拼图全对上了！",3,9],
+    ["我有个不太保守的想法",3,9],
+    ["给我一张图，我能聊一下午",3,9],
+    ["这题适合画张图，喵",3,11],
+    ["你这脑洞，星星都能钻进去",3,11],
+    ["收到！本猫火速翻资料",3,11],
+    ["好家伙，伏笔在第一行！",3,9],
+    ["这段值得单独截个图",3,11],
+    ["别停，刚讲到最精彩的地方！",10,22],
+    ["本猫的耳朵已经竖起来了",10,22],
+    ["今天的灵感是曲奇味的",10,22],
+    ["再来一条线索，就差一点！",3,11],
+    ["这是个极其微妙的区别",3,9],
+    ["我懂！你要的是那种感觉！",3,9],
+    ["等等，咱们是不是绕回来了？",3,9],
+    ["大胆猜想，小心伸爪",3,9],
+    ["真相只有一个，分支有八个",3,9],
+    ["这名字起得极有画面感！",3,9],
+    ["本猫愿称之为神来一笔",3,9],
+    ["你继续，我负责记重点",3,11],
+    ["刚才那句，容我重新组织喵",3,11],
+    ["让我看看报错的小尾巴",3,9],
+    ["天才！这下能少写一半！",3,11],
+    ["今天也要记得奖励自己呀",3,9],
+    ["先吃曲奇，再拯救世界！",3,9],
   ],
 }
 // 主题默认角色图：指向宿主播种的**预置角色**（theme_xiaoke / theme_gpt / theme_gemini），
@@ -5025,6 +5110,7 @@ function apiConvertMoney(v, fromCur, toCur, rate) {
   return null
 }
 function apiFmtMoney(v, cur) {
+  if (v == null || v === '') return '--'
   var n = Number(v)
   if (!isFinite(n)) return '--'
   var c = String(cur || '')
@@ -5118,7 +5204,17 @@ function postApiModels(body, cb) {
   fetch('/dsh-whale/api-models.json', opts)
     .then(function (r) { return r.json() })
     .then(function (d) {
-      if (d && Array.isArray(d.models)) apiModels = d.models
+      if (d && Array.isArray(d.models)) {
+        apiModels = d.models
+        // 保存时服务端已返回新模型的提醒设置，无需等下一次加载。
+        if (d.ok && d.id && usageSet) {
+          var added = apiModelById(d.id)
+          if (added && added.settings) {
+            usageSet.models = usageSet.models || {}
+            usageSet.models[d.id] = added.settings
+          }
+        }
+      }
       if (cb) cb(d)
     })
     .catch(function () { if (cb) cb(null) })
@@ -5269,6 +5365,7 @@ function openApiModelPanel(modelId) {
       })
     }
     tplList.sort(function (a, b) {
+      if (a.id === 'sta1n' || b.id === 'sta1n') return a.id === b.id ? 0 : a.id === 'sta1n' ? -1 : 1
       if (a.sortKey < b.sortKey) return -1
       if (a.sortKey > b.sortKey) return 1
       if (a.name < b.name) return -1
@@ -5277,7 +5374,7 @@ function openApiModelPanel(modelId) {
     })
     var tplOpts = []
     for (var tl = 0; tl < tplList.length; tl++) tplOpts.push([tplList[tl].id, tplList[tl].label])
-    var tplSel = apiSelectEl(tplOpts, isNew ? 'openrouter' : m.provider)
+    var tplSel = apiSelectEl(tplOpts, isNew ? 'sta1n' : m.provider)
     if (!isNew) tplSel.disabled = true
     card.appendChild(apiPanelRow('厂商模板', tplSel))
     // 模板口径说明（常显，**不**放进「高级」折叠区）：例如「官方无余额接口，按会话事件估算」
@@ -5285,8 +5382,16 @@ function openApiModelPanel(modelId) {
     tplNote.className = 'dshwv-bubhint'
     tplNote.style.margin = '0 0 7px'
     card.appendChild(tplNote)
-    var curSel = apiSelectEl([['CNY', '人民币 ¥'], ['USD', '美元 $'], ['CNY1', '曲奇 🍪（10🍪 = 1 元）']], isNew ? 'USD' : m.currency)
+    var currencies = [['🍪', '曲奇 🍪（10🍪 = 1 元）'], ['CNY', '人民币 ¥'], ['USD', '美元 $']]
+    if (!isNew && m.currency === 'CNY1') currencies.push(['CNY1', '曲奇 🍪（旧配置）'])
+    var curSel = apiSelectEl(currencies, isNew ? '🍪' : m.currency)
     card.appendChild(apiPanelRow('币种', curSel))
+    curSel.addEventListener('change', function () {
+      if (tplSel.value !== 'sta1n') return
+      var cookies = curSel.value === '🍪'
+      jSca.value = cookies ? '10' : '1'
+      uSca.value = cookies ? '0.1' : '0.01'
+    })
     // 密钥
     card.appendChild(apiSec('密钥'))
     var keyRefInp = apiTextInput(isNew ? '' : m.keyRef, '凭据名，例如 OPENROUTER_API_KEY')
@@ -5478,7 +5583,7 @@ function openApiModelPanel(modelId) {
           },
         }
       }
-      var kv = keyInp.value || ''
+      var kv = (keyInp.value || '').trim()
       if (kv) body.keyValue = kv
       return body
     }
@@ -5498,8 +5603,12 @@ function openApiModelPanel(modelId) {
       btns.appendChild(testBtn)
     }
     btns.appendChild(apiBtn('保存', 'dshwv-bubbtn dshwv-bubbtn-ok', function () {
+      if (isNew && tplSel.value === 'sta1n' && !keyInp.value.trim()) {
+        status.textContent = '请填写 STA1N 的 API key'
+        return
+      }
       status.textContent = '保存中…'
-      var nm = (nameInp.value || '').trim()
+      var nm = (nameInp.value || '').trim() || (tplSel.value === 'sta1n' ? 'STA1N 中转站' : '')
       postApiModels(collect(), function (d) {
         if (!d || !d.ok) { status.textContent = '保存失败: ' + ((d && d.error) || '未知错误'); return }
         // 新建模型：保存后给一个明确的收尾——弹「保存成功」，点确认即关掉本面板。
@@ -5556,7 +5665,7 @@ function openApiModelPanel(modelId) {
     } catch (err) {}
     // 2)「删除密钥」移到密钥输入框右侧，并移除原来的独立行
     try {
-      keyInp.parentNode.appendChild(delKey)
+      if (!isNew) keyInp.parentNode.appendChild(delKey)
       keyInp.style.flex = '1'
       keyInp.style.minWidth = '0'
       if (delKeyRow && delKeyRow.parentNode) delKeyRow.parentNode.removeChild(delKeyRow)
@@ -5624,7 +5733,16 @@ function openApiModelPanel(modelId) {
         for (var k = 0; k < apiTemplates.length; k++) if (apiTemplates[k].id === tplSel.value) t = apiTemplates[k]
         if (!t) return
         // ① 基本项：凭据名始终跟随所选模板（避免沿用上一次的值把密钥写进错误的 ref）+ 币种
-        keyRefInp.value = t.keyRef || ''
+        var ref = t.keyRef || ''
+        if (t.id === 'sta1n' || t.id === 'openai_compat') {
+          var suffix = 2
+          while (apiModels.some(function (item) { return item.keyRef === ref })) ref = t.keyRef + '_' + suffix++
+        }
+        keyRefInp.value = ref
+        keyInp.value = ''
+        allowHost.checked = false
+        baseInp.value = ''
+        nameInp.placeholder = t.name
         curSel.value = t.currency || 'CNY'
         // ② Base URL：中转站 / 自定义 / 本地模型需要
         baseRow.style.display = t.needsBaseUrl ? '' : 'none'
@@ -5810,25 +5928,34 @@ function buildUsageSettingsArea() {
       loadApiModels(function () { try { refreshUsageMain() } catch (err) {} })
     }
   }
-  apiModels.forEach(function (am) {
+  var rows = apiModels.slice()
+  if (apiModelsLoaded && apiTemplates.some(function (t) { return t.id === 'sta1n' }) &&
+      !rows.some(function (item) { return item.sta1n })) {
+    rows.splice(1, 0, { name: 'STA1N 中转站', setupSta1n: true })
+  }
+  rows.forEach(function (am) {
     var r = document.createElement('div')
     r.className = 'dshwv-audiorow'
     r.style.margin = '5px 0' // 与主菜单行距(.dshwv-menu-row 5px)一致
-    // 名称列：固定宽度（70px），超出部分靠悬浮滚动查看
+    // 窄菜单内分两行，给余额和今日用量留出完整宽度。
+    r.style.display = 'grid'
+    r.style.gridTemplateColumns = 'minmax(0, 1fr) auto'
+    r.style.rowGap = '0'
     var n = mkScrollCell(am.builtin ? (am.name + '（内置）') : am.name, 'dshwv-usage-model', { flex: '0 0 70px', boxSizing: 'border-box' })
-    n.title = am.id + (am.keyRef ? ' · ' + am.keyRef : '')
+    n.title = am.setupSta1n ? am.name : am.id + (am.keyRef ? ' · ' + am.keyRef : '')
     r.appendChild(n)
     // 内容列：占满剩余宽度，超出同样悬浮滚动
     var qOn = !!(am.quota && am.quota.on)
     var planOn = !!(am.planSupport && am.plan && am.plan.ok)
     var infoTxt = ''
-    if (am.error) infoTxt = '⚠ ' + am.error
+    if (am.setupSta1n) infoTxt = '🍪 待设置 API key'
+    else if (am.error) infoTxt = '⚠ ' + am.error
     else if (am.codex && am.codex.ok) infoTxt = apiCodexRowText(am)
     else if (planOn) infoTxt = '厂商额度 ' + apiPlanSummary(am.id)
     else if (qOn) infoTxt = '额度 ' + apiQuotaSummary(am.id)
     else if (am.balanceMode === 'events') infoTxt = '余额 —（无接口·按事件）· 今日 ' + apiFmtMoney(am.todayUsage, apiTodayCur(am))
     else infoTxt = apiFmtMoney(am.balance, am.currency) + ' · 今日 ' + apiFmtMoney(am.todayUsage, apiTodayCur(am))
-    var info = mkScrollCell(infoTxt, 'dshwv-usage-hint', { flex: '1 1 auto', minWidth: '0', textAlign: 'right', paddingRight: '6px' })
+    var info = mkScrollCell(infoTxt, 'dshwv-usage-hint', { gridArea: '2 / 1 / 3 / 3', minWidth: '0', textAlign: 'left', color: 'inherit' })
     info.title = infoTxt
     r.appendChild(info)
     var btn = document.createElement('button')
@@ -5836,7 +5963,7 @@ function buildUsageSettingsArea() {
     btn.className = 'dshwv-roleimport'
     btn.textContent = '设置'
     btn.title = '该模型的提醒 / 预算 / 密钥与接口'
-    btn.addEventListener('click', function (e) { e.stopPropagation(); openApiModelMenu(am.id) })
+    btn.addEventListener('click', function (e) { e.stopPropagation(); if (am.setupSta1n) openApiModelPanel(null); else openApiModelMenu(am.id) })
     r.appendChild(btn)
     usagePanel.appendChild(r)
   })
@@ -7232,12 +7359,11 @@ function runApiModelAlerts() {
       var a = st.alert
       if (a && a.on) {
         var below = Number(a.below)
-        // 曲奇模型：面板里填的阈值是「显示口径」（🍪），而余额数值按人民币记账 ⇒ 比较前先 ÷10
         // 曲奇模型：余额**数值本身已是 🍪**（宿主取值乘数已 ×10），阈值也按 🍪 填 ⇒ 直接比较，不能除以 10
         var belowCmp = below
         var bal = Number(m.balance)
         var fk = m.id + ':' + below
-        if (isFinite(belowCmp) && isFinite(bal) && bal > 0 && bal <= belowCmp) {
+        if (isFinite(belowCmp) && m.balance != null && m.balance !== '' && !m.error && isFinite(bal) && bal <= belowCmp) {
           if (!apiAlertFired[fk]) {
             apiAlertFired[fk] = true
             showUsagePopup(m.name + ' 余额预警', usageRemindLinesOf(a, true), below, null, 2, a)
@@ -7249,7 +7375,6 @@ function runApiModelAlerts() {
       var b = st.budget
       if (b && b.on) {
         var amt = Number(b.amount)
-        // 同上：预算阈值也是显示口径（🍪），比较用人民币
         // 同上：预算阈值与今日已用同为 🍪 口径
         var amtCmp = amt
         var used = Number(m.todayUsage)
@@ -14892,15 +15017,15 @@ function framePaintDefaults() {
 // 语义对应：描边 = 主色（与按钮底色同一档），底色 = 面板白（各主题的暖白）。
 var THEME_FRAME_LINE = {
   ds: '',
-  xiaoke: '#d97757',   // Claude 珊瑚橙（与角色/主色一致）
-  gpt: '#7865a5',      // GPT 紫藤
-  gemini: '#5b52d6',   // Gemini 星紫
+  xiaoke: '#d97757',   // 小克（Claude）珊瑚橙（与角色/主色一致）
+  gpt: '#7865a5',      // 小龙娘（Codex）紫藤
+  gemini: '#5b52d6',   // 哈基米（Gemini）星紫
 }
 var THEME_FRAME_BG = {
   ds: '',
-  xiaoke: '#faf9f5',   // Claude 米白
-  gpt: '#fffdfd',      // GPT 暖白
-  gemini: '#fbfaff',   // Gemini 星白
+  xiaoke: '#faf9f5',   // 小克（Claude）米白
+  gpt: '#fffdfd',      // 小龙娘（Codex）暖白
+  gemini: '#fbfaff',   // 哈基米（Gemini）星白
 }
 function frameThemeLine(hex) {
   try {
@@ -18833,8 +18958,9 @@ function bubbleRgbSchemeOk(s) {
 //   · 用户在 ds 主题下的选择一律不动（ds = 原版，必须逐字不变）
 //
 // 映射依据（各主题的主色相）：
-//   xiaoke = Claude 珊瑚橙 #d97757（暖橙红，H≈14°）
-//   gemini = 星紫 #5b52d6（紫罗兰，H≈248°）
+//   xiaoke = 小克（Claude）珊瑚橙 #d97757（暖橙红，H≈14°）
+//   gpt    = 小龙娘（Codex）紫藤 #7865a5（H≈258°）
+//   gemini = 哈基米（Gemini）星紫 #5b52d6（紫罗兰，H≈248°）
 var THEME_SCHEME_MAP = {
   xiaoke: {
     indigo: 'sunset',    // 靛蓝 → 落日熔金：暖橙红，与珊瑚主色一致

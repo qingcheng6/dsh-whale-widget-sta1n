@@ -29,22 +29,23 @@
 
 主题功能（见 [`docs/主题说明.md`](docs/主题说明.md)）自带四张角色立绘。**这四张图都仅用于个人、非商业的
 自用与免费分享，不得用于任何商业用途**；代码的 MIT 许可**不覆盖**这四张图。
-第四套主题（`gpt`，小龙娘）沿用上游 [Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion)
+四张立绘对应的主题是：大肥鱼（DeepSeek）、小克（Claude）、小龙娘（**Codex**）、哈基米（Gemini）。
+其中第三套小龙娘（`gpt`）沿用上游 [Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion)
 的 `gpt-chibi.png`（768×768），授权随原仓库。
 
 | 文件 | 来源 | 许可 |
 |---|---|---|
-| `DSniang1.png`（大肥鱼，768×768 RGBA） | 0.4.3-sta1n.3 起换成本维护者用 AI 工具生成的新立绘（原版 0.4.3-sta1n.2 以前那张同源，出处在第一节） | 同第一节：AI 生成、**as-is 随插件分发**，不商用、不再许可 |
-| `xiaoke1.png`（小克，768×768 RGBA） | 0.4.3-sta1n.3 起换成本维护者用 AI 工具生成的新立绘。**0.4.3-sta1n.0 ~ .2 用的是**二创项目 [aklnaaw/dsh-xiaoke-widget](https://github.com/aklnaaw/dsh-xiaoke-widget) 的 `assets/xiaoke1.png`（当时 610×610，CC BY-NC-SA 4.0） | 现行：AI 生成、**as-is 随插件分发**。历史那张的署名保留在此，其 CC BY-NC-SA 4.0 许可不受影响 |
-| `gemini-chibi.png`（Gemini，768×768 RGBA） | 0.4.3-sta1n.3 新增，本维护者用 AI 工具生成 | **as-is 随插件分发**，不商用、不再许可 |
-| `gpt-chibi.png`（小龙娘，768×768 RGBA） | 来自上游 [qingcheng6/Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion)，0.4.3-sta1n.4 起随本仓库一并分发 | 随原仓库授权；**as-is 随插件分发**，不商用、不再许可 |
+| `DSniang1.png`（大肥鱼 · DeepSeek，768×768 RGBA） | 0.4.3-sta1n.3 起换成本维护者用 AI 工具生成的新立绘（原版 0.4.3-sta1n.2 以前那张同源，出处在第一节） | 同第一节：AI 生成、**as-is 随插件分发**，不商用、不再许可 |
+| `xiaoke1.png`（小克 · Claude，768×768 RGBA） | 0.4.3-sta1n.3 起换成本维护者用 AI 工具生成的新立绘。**0.4.3-sta1n.0 ~ .2 用的是**二创项目 [aklnaaw/dsh-xiaoke-widget](https://github.com/aklnaaw/dsh-xiaoke-widget) 的 `assets/xiaoke1.png`（当时 610×610，CC BY-NC-SA 4.0） | 现行：AI 生成、**as-is 随插件分发**。历史那张的署名保留在此，其 CC BY-NC-SA 4.0 许可不受影响 |
+| `gemini-chibi.png`（哈基米 · Gemini，768×768 RGBA） | 0.4.3-sta1n.3 新增，本维护者用 AI 工具生成 | **as-is 随插件分发**，不商用、不再许可 |
+| `gpt-chibi.png`（小龙娘 · Codex，768×768 RGBA） | 来自上游 [qingcheng6/Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion)，0.4.3-sta1n.4 起随本仓库一并分发 | 随原仓库授权；**as-is 随插件分发**，不商用、不再许可 |
 
 处理原则与 `assets/**` 其余素材一致：**as-is 随插件分发、不声明为本项目原创、不授予再许可**。
 若你是权利人并认为上述使用不当，请按第四节开 issue，我们会核实后立即替换或移除。
 
 主题数量：0.4.3-sta1n.2 及以前是 `ds` / `xiaoke` / `gpt` 三套；0.4.3-sta1n.3 曾把第三套 `gpt`
 改名成 `gemini`；**0.4.3-sta1n.4 起 `gpt` 与 `gemini` 并存**，共四套 —— `gpt` 用小龙娘立绘与紫藤配色，
-`gemini` 用 Gemini 立绘与星紫配色。
+`gemini` 用哈基米立绘与星紫配色。
 
 只想要原版外观：把主题设为 `ds` 即可 —— 那套主题**不使用** `xiaoke1.png` / `gpt-chibi.png` /
 `gemini-chibi.png`，角色回到大肥鱼。
